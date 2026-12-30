@@ -58,8 +58,9 @@ label{font-size:12px;color:#8b90b0}
     <button class="btn" id="addStyle">💾 SAVE STYLE</button>
     <div id="styleList"></div>
   </section>
-  <section id="approval">
-    <label>Video script (max ~15 seconds basahin)</label><textarea id="script" rows="4"></textarea>
+ <section id="approval">
+    <div id="researchNote" style="background:#0c0e16;border:1px solid #22d3ee55;color:#22d3ee;padding:8px;border-radius:7px;font-size:11.5px;margin-bottom:8px;">🔍 Researcher target: Ready to analyze...</div>
+    <label>Video script (Auto-paced sa recommended duration)</label><textarea id="script" rows="5"></textarea>
     <button class="btn" id="render">🚀 RENDER MP4 SA GITHUB</button>
     <a class="btn" id="actions" target="_blank" hidden>📥 OPEN GITHUB ACTIONS</a>
     <img id="thumb" alt="Cover">
@@ -411,44 +412,85 @@ function makeCover(name, badge, el) {
   $('thumb').src = c.toDataURL('image/jpeg', .92);
 }
  
-async function write(name, link, style) {
+async function researchAndWrite(name, link, style) {
   const tags = $('hashtags').value, key = $('geminiKey').value.trim();
-  const out = {
-    script: `Naghahanap ka ba ng ${name}? Tingnan mo muna ang specs at presyo. Nasa link sa baba!`,
+
+  // Smart fallback rules kung walang Gemini API key
+  let recSec = 30, reason = '30s sweet spot para sa demo at hook sa FB Reels/Shopee.';
+  if (style.name.includes('Cartoon')) { recSec = 50; reason = '45-60s kailangan para sa storytelling + X-ray demo.'; }
+  else if (style.name.includes('Sale') || style.name.includes('Aesthetic')) { recSec = 15; reason = '15s fast-paced hook para sa mabilisang checkout.'; }
+
+  const fallback = {
+    duration: recSec + ' seconds',
+    reason,
+    script: recSec >= 45
+      ? `Paano nga ba nagsimula at bakit sobrang sikat ngayon ng ${name}? Dati sobrang hassle gawin ang mga bagay-bagay nang wala nito, pero dahil sa smart design nito, mas pinadali at mas tipid na sa oras! Kung naghahanap ka ng sulit na upgrade, tingnan mo na ang specs at promo sa link sa baba habang available pa!`
+      : `Sawa ka na ba sa hassle araw-araw? Tingnan mo 'tong ${name} — super convenient at sulit gamitin! I-check mo na ang details at presyo sa link sa baba habang naka-sale pa!`,
     caption: `${style.badge}\n\n${name}\n👉 ${link || '[Shopee Link]'}\n\n#affiliate ${tags}`
   };
-  if (!key) return out;
+
+  if (!key) return fallback;
+
   try {
-    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', {
+    // STEP 1: RESEARCHER AGENT (Decides optimal duration & angle)
+    log('🔍 Wemby, Jokić & SGA researching optimal video length...');
+    const res1 = await fetch('https://googleapis.com', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({ contents: [{ parts: [{ text: `Product: ${name}. Style: ${style.name} (${style.tone}). Write (1) a 2-sentence Taglish video script, then the line ===CAPTION=== then (2) a Taglish caption with link ${link}, the tag #affiliate and ${tags}. Do not invent specs, prices, reviews or personal use.` }] }] })
+      body: JSON.stringify({ contents: [{ parts: [{ text: `You are an affiliate video researcher for Facebook Reels & Shopee Video in the Philippines. Product: "${name}". Style: "${style.name}" (${style.tone}). Decide the optimal video duration in seconds (choose 15, 30, 45, or 60 seconds) and a 1-sentence Taglish reason why. Reply strictly as: SECONDS|REASON` }] }] })
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error?.message || res.status);
-    const [a, b] = data.candidates[0].content.parts.map(p => p.text || '').join('').split('===CAPTION===');
-    if (b) return { script: a.trim(), caption: b.trim() };
-    log('Kakaiba ang sagot ng Gemini, template muna.');
-  } catch (e) { log('Gemini error: ' + e.message + ' (template muna)'); }
-  return out;
+    const d1 = await res1.json();
+    const rText = d1.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+    const [secRaw, whyRaw] = rText.split('|');
+    const targetSec = parseInt(secRaw) || recSec;
+    const targetWords = Math.round(targetSec * 2.3);
+    const finalReason = (whyRaw || reason).trim();
+
+    log(`📊 Researcher verdict: ${targetSec}s (~${targetWords} words) — ${finalReason}`);
+
+    // STEP 2: SCRIPTWRITER AGENT (Writes script matching exact target seconds)
+    log('✍️ KD, Klay & Giannis writing Taglish script for ' + targetSec + 's...');
+    const res2 = await fetch('https://googleapis.com', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ contents: [{ parts: [{ text: `Product: "${name}". Style: "${style.name}" (${style.tone}). Target duration: ${targetSec} seconds (write roughly ${targetWords} words in natural conversational Taglish so it takes ${targetSec} seconds to read aloud). Output (1) the Taglish voiceover script ONLY, then the line ===CAPTION=== then (2) a catchy Taglish social media caption with link ${link}, #affiliate and ${tags}. Do not invent fake prices or false claims.` }] }] })
+    });
+    const d2 = await res2.json();
+    const [scr, cap] = (d2.candidates?.[0]?.content?.parts?.[0]?.text || '').split('===CAPTION===');
+    if (cap) {
+      return { duration: targetSec + ' seconds', reason: finalReason, script: scr.trim(), caption: cap.trim() };
+    }
+  } catch (e) {
+    log('Research/Writer API fallback: ' + e.message);
+  }
+  return fallback;
 }
- 
+
 const showRest = () => { $('rest').textContent = restDay ? '💼 BALIK TRABAHO' : '🛌 REST DAY'; $('start').disabled = restDay; };
 $('rest').onclick = () => { restDay = !restDay; localStorage.setItem('hoopsRest', restDay); players.forEach(p => p.goal = null); showRest(); log(restDay ? 'Rest day ng team.' : 'Balik trabaho na.'); };
 showRest();
+
 $('start').onclick = async () => {
   const name = $('productName').value.trim();
   if (!name) return alert('Ilagay muna ang Product Name!');
   const style = styles[$('styleSel').value === 'auto' ? count % styles.length : +$('styleSel').value];
   $('start').disabled = $('rest').disabled = true;
   try {
-    squads([0, 1], true); await sleep(1800); squads([0, 1], false);
+    // Front Office + Research Lab working together
+    squads([0, 1], true);
+    const out = await researchAndWrite(name, $('link').value.trim(), style);
+    squads([0, 1], false);
+
+    // Video, Cover & Writers Room working together
     squads([2, 3, 4], true);
     makeCover(name, style.badge, await readMedia($('media').files[0]));
-    const out = await write(name, $('link').value.trim(), style);
-    $('script').value = out.script; $('caption').value = out.caption;
-    await sleep(1800); squads([2, 3, 4], false);
-    squads([5], true); await sleep(1200);
-    count++; log('Ready na! Buksan ang Approval tab.');
+    $('researchNote').textContent = `🔍 Researcher Target: ${out.duration} — ${out.reason}`;
+    $('script').value = out.script;
+    $('caption').value = out.caption;
+    await sleep(1600);
+    squads([2, 3, 4], false);
+
+    // QA & Deploy
+    squads([5], true); await sleep(1000);
+    count++; log('✅ Ready! Check Approval tab (' + out.duration + ' script).');
   } catch (e) { log('Error: ' + e.message); }
   squads([0, 1, 2, 3, 4, 5], false);
   $('rest').disabled = false; showRest();
