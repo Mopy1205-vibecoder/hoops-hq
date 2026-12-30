@@ -1,6 +1,3 @@
-
-Index
- · HTML
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -462,7 +459,7 @@ $('render').onclick = async () => {
   const name = $('productName').value.trim(), script = $('script').value.trim();
   if (!user || !token) return alert('Ilagay ang GitHub username at token sa Connect tab.');
   if (!name || !script) return alert('I-deploy muna ang agents para may script.');
-  const repo = encodeURIComponent(user) + '/hyperframes';
+  const repo = encodeURIComponent(user) + '/nbaworkers';
   $('render').disabled = true; squads([2], true);
   try {
     const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/render-affiliate.yml/dispatches`, {
