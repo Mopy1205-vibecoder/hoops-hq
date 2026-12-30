@@ -393,24 +393,145 @@ async function readMedia(file) {
   try { await Promise.race([ready, sleep(4000).then(() => { throw 0; })]); return el; }
   catch { log('Hindi mabasa ang file, plain cover muna.'); return null; }
 }
-function makeCover(name, badge, el) {
-  const c = document.createElement('canvas'); c.width = 540; c.height = 960;
+function makeCover(name, badge, el) {async function makeCover(name, badge, el) {
+  const c = document.createElement('canvas');
+  c.width = 540; c.height = 960;
   const g = c.getContext('2d');
-  g.fillStyle = '#1e293b'; g.fillRect(0, 0, 540, 960);
-  if (el) {
-    const w = el.videoWidth || el.naturalWidth, h = el.videoHeight || el.naturalHeight, s = Math.max(540 / w, 960 / h);
-    g.drawImage(el, (540 - w * s) / 2, (960 - h * s) / 2, w * s, h * s);
-  }
-  const band = (y, color, text, size) => {
-    g.fillStyle = color; g.fillRect(30, y, 480, 80);
-    g.fillStyle = '#fff'; g.font = `900 ${size}px sans-serif`; g.textAlign = 'center';
-    g.fillText(text, 270, y + 52, 450);
+
+  // 1. Rich Studio Background + Sunburst Glow
+  const bg = g.createLinearGradient(0, 0, 540, 960);
+  bg.addColorStop(0, '#1e1b4b');
+  bg.addColorStop(0.5, '#0f172a');
+  bg.addColorStop(1, '#431407');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, 540, 960);
+
+  // Radial spotlight behind product
+  const spot = g.createRadialGradient(270, 480, 30, 270, 480, 340);
+  spot.addColorStop(0, 'rgba(255, 123, 41, 0.45)');
+  spot.addColorStop(1, 'rgba(15, 23, 42, 0)');
+  g.fillStyle = spot;
+  g.fillRect(0, 0, 540, 960);
+
+  // Helper for rounded rectangles
+  const roundBox = (x, y, w, h, r) => {
+    g.beginPath();
+    g.roundRect(x, y, w, h, r);
   };
-  band(50, '#111827cc', badge, 34);
-  band(150, '#111827cc', name.toUpperCase(), 36);
-  band(820, '#ef4444', 'CLICK LINK SA BABA 👇', 32);
-  $('thumb').src = c.toDataURL('image/jpeg', .92);
+
+  // 2. Product Visual (Blurred BG + Sharp Framed Foreground Card OR Free AI Art)
+  let visual = el;
+  if (!visual) {
+    try {
+      const aiImg = new Image();
+      aiImg.crossOrigin = 'anonymous';
+      const prompt = encodeURIComponent(`3d cute studio product showcase of ${name}, vibrant lighting, clean aesthetic background, no text`);
+      aiImg.src = `https://pollinations.ai{prompt}?width=540&height=540&nologo=true`;
+      await Promise.race([
+        new Promise((ok, fail) => { aiImg.onload = ok; aiImg.onerror = fail; }),
+        sleep(4500).then(() => { throw 0; })
+      ]);
+      visual = aiImg;
+    } catch { visual = null; }
+  }
+
+  if (visual) {
+    const vw = visual.videoWidth || visual.naturalWidth;
+    const vh = visual.videoHeight || visual.naturalHeight;
+    // Blurred full background fill
+    g.save();
+    g.filter = 'blur(18px) brightness(0.45)';
+    const sBg = Math.max(580 / vw, 1000 / vh);
+    g.drawImage(visual, (540 - vw * sBg) / 2, (960 - vh * sBg) / 2, vw * sBg, vh * sBg);
+    g.restore();
+
+    // Sharp floating card in the center
+    const cardX = 55, cardY = 300, cardW = 430, cardH = 430;
+    g.save();
+    g.shadowColor = 'rgba(0,0,0,0.65)';
+    g.shadowBlur = 28;
+    g.shadowOffsetY = 12;
+    roundBox(cardX, cardY, cardW, cardH, 28);
+    g.fillStyle = '#1e293b';
+    g.fill();
+    g.clip();
+    const sFg = Math.max(cardW / vw, cardH / vh);
+    g.drawImage(visual, cardX + (cardW - vw * sFg) / 2, cardY + (cardH - vh * sFg) / 2, vw * sFg, vh * sFg);
+    g.restore();
+
+    // Glowing border around card
+    roundBox(cardX, cardY, cardW, cardH, 28);
+    g.strokeStyle = '#ff7b29';
+    g.lineWidth = 5;
+    g.stroke();
+  }
+
+  // 3. Top Viral Pill Badge (Shopee Orange Gradient)
+  const pillGrad = g.createLinearGradient(70, 48, 470, 104);
+  pillGrad.addColorStop(0, '#ff7b29');
+  pillGrad.addColorStop(1, '#ef4444');
+  roundBox(85, 48, 370, 54, 27);
+  g.fillStyle = pillGrad;
+  g.fill();
+  g.fillStyle = '#fff';
+  g.font = '900 24px sans-serif';
+  g.textAlign = 'center';
+  g.fillText(badge.toUpperCase(), 270, 83, 340);
+
+  // 4. Auto-Wrapped Bold Outlined Product Title (Up to 3 clean lines)
+  const words = name.toUpperCase().split(/\s+/);
+  const lines = [];
+  let line = '';
+  g.font = '900 38px sans-serif';
+  for (const w of words) {
+    const test = line ? line + ' ' + w : w;
+    if (g.measureText(test).width > 450 && line) {
+      lines.push(line);
+      line = w;
+      if (lines.length === 2) break;
+    } else line = test;
+  }
+  if (line && lines.length < 3) lines.push(line);
+
+  lines.forEach((ln, idx) => {
+    const yPos = 155 + idx * 46;
+    g.lineWidth = 8;
+    g.strokeStyle = '#090a10';
+    g.strokeText(ln, 270, yPos);
+    g.fillStyle = idx === 0 ? '#facc15' : '#ffffff';
+    g.fillText(ln, 270, yPos);
+  });
+
+  // 5. Floating "SULIT FIND ⭐⭐⭐⭐⭐" Sticker
+  roundBox(145, 705, 250, 42, 21);
+  g.fillStyle = '#0f172aee';
+  g.fill();
+  g.strokeStyle = '#facc15';
+  g.lineWidth = 2;
+  g.stroke();
+  g.fillStyle = '#facc15';
+  g.font = '800 18px sans-serif';
+  g.fillText('⭐⭐⭐⭐⭐ TOP BUDOL', 270, 732);
+
+  // 6. High-Converting Bottom CTA Button
+  const ctaGrad = g.createLinearGradient(50, 795, 490, 875);
+  ctaGrad.addColorStop(0, '#f97316');
+  ctaGrad.addColorStop(1, '#dc2626');
+  g.save();
+  g.shadowColor = 'rgba(239, 68, 68, 0.55)';
+  g.shadowBlur = 22;
+  roundBox(55, 795, 430, 76, 38);
+  g.fillStyle = ctaGrad;
+  g.fill();
+  g.restore();
+
+  g.fillStyle = '#fff';
+  g.font = '900 28px sans-serif';
+  g.fillText('CHECK ORANGE BASKET 👇', 270, 843);
+
+  $('thumb').src = c.toDataURL('image/jpeg', 0.94);
 }
+
  
 async function researchAndWrite(name, link, style) {
   const tags = $('hashtags').value, key = $('geminiKey').value.trim();
@@ -481,7 +602,7 @@ $('start').onclick = async () => {
 
     // Video, Cover & Writers Room working together
     squads([2, 3, 4], true);
-    makeCover(name, style.badge, await readMedia($('media').files[0]));
+    await makeCover(name, style.badge, await readMedia($('media').files[0]));
     $('researchNote').textContent = `🔍 Researcher Target: ${out.duration} — ${out.reason}`;
     $('script').value = out.script;
     $('caption').value = out.caption;
