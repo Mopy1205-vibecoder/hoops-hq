@@ -1,485 +1,485 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HOOPS HQ — 18 NBA Agents + HyperFrames</title>
 <style>
-  :root { --bg:#0b0c12; --panel:#131520; --card:#191c2b; --border:#282c42; --text:#f3f4f8; --muted:#8b90b0; --accent:#ff7b29; --green:#22c55e; }
-  * { box-sizing:border-box; font-family:'Segoe UI',system-ui,sans-serif; }
-  body { margin:0; background:var(--bg); color:var(--text); display:flex; height:100vh; overflow:hidden; }
-  #hq-container { flex:1; display:flex; flex-direction:column; background:radial-gradient(circle at center,#151828 0%,#08090e 100%); }
-  #topbar { height:48px; background:#10121c; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:0 18px; }
-  .dots { display:flex; gap:7px; align-items:center; }
-  .dot { width:11px; height:11px; border-radius:50%; }
-  .hq-title { color:var(--accent); font-weight:800; font-size:13px; letter-spacing:1px; margin-left:8px; }
-  .stats-pill { display:flex; gap:8px; font-size:11px; font-weight:700; }
-  .pill { background:var(--card); border:1px solid var(--border); padding:4px 10px; border-radius:20px; }
-  canvas#officeCanvas { width:100%; height:calc(100vh - 48px); display:block; }
-
-  #sidebar { width:430px; background:var(--panel); border-left:1px solid var(--border); display:flex; flex-direction:column; height:100vh; }
-  .tabs { display:flex; border-bottom:1px solid var(--border); background:#0f111a; }
-  .tab { flex:1; padding:11px 4px; text-align:center; font-size:11px; font-weight:700; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; }
-  .tab.active { color:var(--accent); border-bottom-color:var(--accent); background:var(--panel); }
-  .tab-content { flex:1; padding:14px; overflow-y:auto; display:none; flex-direction:column; gap:10px; }
-  .tab-content.active { display:flex; }
-
-  .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:12px; }
-  label { display:block; font-size:11.5px; color:var(--muted); margin-bottom:5px; font-weight:600; }
-  input, textarea, select { width:100%; background:#0c0e16; border:1px solid var(--border); color:#fff; padding:8px 10px; border-radius:7px; font-size:12.5px; }
-  input:focus, textarea:focus, select:focus { outline:none; border-color:var(--accent); }
-  .btn { width:100%; padding:10px; border:none; border-radius:8px; font-weight:700; font-size:12.5px; cursor:pointer; transition:0.2s; text-decoration:none; display:inline-block; text-align:center; }
-  .btn-primary { background:linear-gradient(135deg,#ff7b29,#ef4444); color:#fff; }
-  .btn-hf { background:linear-gradient(135deg,#2563eb,#7c3aed); color:#fff; }
-  .btn-approve { background:var(--green); color:#052e16; font-weight:800; }
-  .btn-secondary { background:#252940; color:#e2e5f5; margin-top:6px; }
-
-  .roster-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; }
-  .agent-card { background:#10121c; border:1px solid var(--border); border-radius:8px; padding:7px; display:flex; flex-direction:column; align-items:center; text-align:center; }
-  .agent-card.working { border-color:var(--accent); box-shadow:0 0 10px #ff7b2944; }
-  .agent-badge { font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; margin-top:4px; }
-  .status-idle { background:#1e293b; color:#94a3b8; }
-  .status-working { background:#ff7b2933; color:#ff7b29; }
-  .status-done { background:#22c55e33; color:#4ade80; }
-
-  .preview-row { display:flex; gap:10px; align-items:flex-start; }
-  #thumbPreview { width:82px; height:145px; background:#090a10; border-radius:6px; border:1px solid var(--border); object-fit:cover; }
-  #logBox { height:105px; overflow-y:auto; font-family:monospace; font-size:11px; color:#7ee787; background:#090a10; padding:8px; border-radius:6px; border:1px solid #1e2235; }
-  .style-item { background:#10121c; border:1px solid var(--border); border-radius:8px; padding:9px; margin-top:8px; }
-  .badge-needs-you { background:#f59e0b22; color:#fbbf24; border:1px solid #f59e0b55; padding:3px 8px; border-radius:5px; font-size:11px; font-weight:700; display:inline-block; margin-bottom:8px; }
+*{box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
+body{margin:0;background:#0b0c12;color:#f3f4f8;display:flex;height:100vh;overflow:hidden}
+#arena{flex:1;min-width:0;display:flex;flex-direction:column}
+#top{padding:10px 14px;background:#10121c;color:#ff7b29;font-weight:800;font-size:13px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#office{flex:1;width:100%;min-height:0}
+#side{width:420px;background:#131520;display:flex;flex-direction:column;border-left:1px solid #282c42}
+nav{display:flex}
+nav button{flex:1;background:none;border:0;border-bottom:2px solid transparent;color:#8b90b0;padding:11px 2px;font-size:11px;font-weight:700;cursor:pointer}
+nav button.on{color:#ff7b29;border-color:#ff7b29}
+section{display:none;flex:1;overflow-y:auto;padding:14px}
+section.on{display:block}
+input,textarea,select{width:100%;margin:4px 0 8px;padding:8px;background:#0c0e16;border:1px solid #282c42;border-radius:7px;color:#fff;font-size:13px}
+label{font-size:12px;color:#8b90b0}
+.btn{display:block;width:100%;margin:6px 0;padding:10px;border:0;border-radius:8px;background:#ff7b29;color:#111;font-weight:800;text-align:center;text-decoration:none;cursor:pointer}
+.btn:disabled{opacity:.5}
+#log{height:110px;overflow-y:auto;font:11px monospace;color:#7ee787;background:#090a10;padding:8px;border-radius:6px}
+#roster{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#roster div,.style{background:#10121c;border:1px solid #282c42;border-radius:8px;padding:8px;font-size:11px}
+.style{margin-bottom:6px}
+#thumb{width:120px;display:block;margin:6px auto;border-radius:6px}
+@media(max-width:800px){body{flex-direction:column;height:auto;overflow:auto}#arena{flex:none;height:55vh}#side{width:100%}}
 </style>
 </head>
 <body>
-
-<div id="hq-container">
-  <div id="topbar">
-    <div class="dots">
-      <span class="dot" style="background:#ff5f56"></span>
-      <span class="dot" style="background:#ffbd2e"></span>
-      <span class="dot" style="background:#27c93f"></span>
-      <span class="hq-title">HOOPS HQ // 18-MAN NBA AI AFFILIATE ARENA</span>
-    </div>
-    <div class="stats-pill">
-      <span class="pill" id="statWorking" style="color:#38bdf8;">ACTIVE: 0 / 18</span>
-      <span class="pill" id="statApproval" style="color:#fbbf24;">NEEDS YOU: 0</span>
-      <span class="pill" id="statDone" style="color:#4ade80;">RENDERED: 0</span>
-    </div>
-  </div>
-  <canvas id="officeCanvas"></canvas>
+<div id="arena">
+  <div id="top"><span>HOOPS HQ // 18-MAN ARENA</span><span id="stats"></span></div>
+  <canvas id="office"></canvas>
 </div>
-
-<div id="sidebar">
-  <div class="tabs">
-    <div class="tab active" onclick="switchTab('mission',this)">🏀 Mission</div>
-    <div class="tab" onclick="switchTab('roster',this)">👥 18 Roster</div>
-    <div class="tab" onclick="switchTab('styles',this)">🎨 Styles (<span id="styleCount">6</span>)</div>
-    <div class="tab" onclick="switchTab('approval',this)">🛡️ Approval (<span id="tabCount">0</span>)</div>
-    <div class="tab" onclick="switchTab('connect',this)">🧠 Connect</div>
-  </div>
-
-  <div id="tab-mission" class="tab-content active">
-    <div class="card">
-      <label>1. Product Name & Key Specs</label>
-      <input type="text" id="productName" placeholder="e.g. Han River Air Fryer 3.5L 800W" />
-      <label style="margin-top:8px;">2. Shopee Affiliate Link (s.shopee.ph)</label>
-      <input type="url" id="shopeeLink" placeholder="https://shopee.ph..." />
-      <label style="margin-top:8px;">3. Video & Content Style</label>
-      <select id="styleSelector"></select>
-      <label style="margin-top:8px;">4. Optional: Product Photo or Video (.jpg / .mp4)</label>
-      <input type="file" id="mediaInput" accept="video/*,image/*" />
-    </div>
-    <button class="btn btn-primary" id="startBtn" onclick="runPipeline()">▶ DEPLOY ALL 18 NBA AGENTS</button>
-    <div class="card">
-      <label>Live Arena & HyperFrames Sync Logs</label>
-      <div id="logBox">[HOOPS HQ] 18 NBA Superstars active in Lounge. Connect GitHub in Connect tab!</div>
-    </div>
-  </div>
-
-  <div id="tab-roster" class="tab-content">
-    <div class="card">
-      <label>🏀 18 NBA AI Agents & Squad Roles</label>
-      <div class="roster-grid" id="rosterGrid"></div>
-    </div>
-  </div>
-
-  <div id="tab-styles" class="tab-content">
-    <div class="card">
-      <label>➕ Store a New Video & Script Style</label>
-      <input type="text" id="newStyleName" placeholder="Style Name" />
-      <textarea id="newStyleEdit" rows="2" style="margin-top:6px;" placeholder="HyperFrames Animation Instructions..."></textarea>
-      <input type="text" id="newStyleBadge" style="margin-top:6px;" placeholder="Thumbnail Top Badge" />
-      <input type="color" id="newStyleColor" value="#facc15" style="margin-top:6px;height:32px;padding:2px;" />
-      <textarea id="newStyleTone" rows="2" style="margin-top:6px;" placeholder="Voiceover & Caption Formula..."></textarea>
-      <button class="btn btn-primary" style="margin-top:8px;" onclick="addNewStyle()">💾 SAVE STYLE TO VAULT</button>
-    </div>
-    <div class="card">
-      <label>📚 Stored Styles</label>
-      <div id="styleListContainer"></div>
-    </div>
-  </div>
-
-  <div id="tab-approval" class="tab-content">
-    <div class="card" id="emptyApproval">
-      <div style="font-size:12.5px;color:var(--muted);text-align:center;padding:16px 0;">
-        Walang pending approval. Mag-deploy muna ng 18-man squad sa <b>Mission</b> tab.
-      </div>
-    </div>
-    <div id="approvalCard" style="display:none;flex-direction:column;gap:10px;">
-      <div class="card">
-        <span class="badge-needs-you">STEP 1: SEND TO HYPERFRAMES GITHUB CLOUD RENDER</span>
-        <label>🎬 Taglish Voiceover & Video Script</label>
-        <textarea id="hfScriptOutput" rows="4"></textarea>
-        <button class="btn btn-hf" style="margin-top:6px;" onclick="triggerGitHubHyperFrames()">🚀 RENDER MP4 IN HYPERFRAMES GITHUB NOW</button>
-        <a id="actionsLink" href="https://github.com" target="_blank" class="btn btn-secondary" style="display:none;">📥 OPEN GITHUB ACTIONS TO DOWNLOAD MP4</a>
-      </div>
-      <div class="card">
-        <span class="badge-needs-you">STEP 2: COVER THUMBNAIL & CAPTION</span>
-        <div class="preview-row">
-          <canvas id="thumbCanvas" width="540" height="960" style="display:none;"></canvas>
-          <img id="thumbPreview" alt="Cover" />
-          <div style="flex:1;">
-            <label>FB Reels & Shopee Video Caption + Link</label>
-            <textarea id="captionOutput" rows="5"></textarea>
-          </div>
-        </div>
-        <button class="btn btn-approve" style="margin-top:10px;" onclick="approveAndDeploy()">✅ COPY CAPTION & FINISH MISSION</button>
-        <button class="btn btn-secondary" onclick="downloadThumbnail()">🖼️ Download Cover Image</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="tab-connect" class="tab-content">
-    <div class="card">
-      <label>🔗 GitHub Username (Owner of forked hyperframes repo)</label>
-      <input type="text" id="ghUser" placeholder="e.g. juandelacruz" />
-      <label style="margin-top:8px;">🔑 GitHub Fine-Grained Token (Actions Read/Write)</label>
-      <input type="password" id="ghToken" placeholder="github_pat_..." />
-      <label style="margin-top:8px;">🧠 Free Gemini API Key (Optional AI Scriptwriter)</label>
-      <input type="password" id="geminiKey" placeholder="AIzaSy..." />
-      <label style="margin-top:8px;">Default Affiliate Hashtags</label>
-      <input type="text" id="brainHashtags" value="#ShopeeFinds #ShopeeBudol #BudolFindsPH #SulitFinds #FYP" />
-      <button class="btn btn-primary" style="margin-top:10px;" onclick="saveBrain()">💾 SAVE & CONNECT HYPERFRAMES</button>
-    </div>
-  </div>
+<div id="side">
+  <nav>
+    <button class="on" data-t="mission">🏀 Mission</button>
+    <button data-t="team">👥 Roster</button>
+    <button data-t="styles">🎨 Styles</button>
+    <button data-t="approval">🛡️ Approval</button>
+    <button data-t="connect">🧠 Connect</button>
+  </nav>
+  <section id="mission" class="on">
+    <label>1. Product Name & Key Specs</label><input id="productName">
+    <label>2. Shopee Affiliate Link</label><input id="link" type="url">
+    <label>3. Style</label><select id="styleSel"></select>
+    <label>4. Optional: Photo o Video (para sa cover)</label><input id="media" type="file" accept="image/*,video/*">
+    <button class="btn" id="rest"></button>
+    <button class="btn" id="start">▶ DEPLOY ALL 18 NBA AGENTS</button>
+    <div id="log">[HQ] Ready.</div>
+  </section>
+  <section id="team"><div id="roster"></div></section>
+  <section id="styles">
+    <input id="sName" placeholder="Style name">
+    <input id="sBadge" placeholder="Thumbnail badge">
+    <textarea id="sTone" placeholder="Tone / instructions"></textarea>
+    <button class="btn" id="addStyle">💾 SAVE STYLE</button>
+    <div id="styleList"></div>
+  </section>
+  <section id="approval">
+    <label>Video script (max ~15 seconds basahin)</label><textarea id="script" rows="4"></textarea>
+    <button class="btn" id="render">🚀 RENDER MP4 SA GITHUB</button>
+    <a class="btn" id="actions" target="_blank" hidden>📥 OPEN GITHUB ACTIONS</a>
+    <img id="thumb" alt="Cover">
+    <button class="btn" id="dl">🖼️ Download Cover</button>
+    <label>Caption</label><textarea id="caption" rows="7"></textarea>
+    <button class="btn" id="copy">✅ COPY CAPTION</button>
+  </section>
+  <section id="connect">
+    <label>GitHub Username</label><input id="ghUser">
+    <label>GitHub Token (Actions: Read and write)</label><input id="ghToken" type="password">
+    <label>Gemini API Key (optional)</label><input id="geminiKey" type="password">
+    <label>Hashtags</label><input id="hashtags" value="#ShopeeFinds #ShopeeBudol #BudolFindsPH #SulitFinds">
+    <button class="btn" id="save">💾 SAVE</button>
+  </section>
 </div>
-
-<video id="hiddenVideo" muted playsinline crossorigin="anonymous"></video>
-<img id="hiddenImg" style="display:none;" />
-
 <script>
-const defaultStyles = [
-  { id:'cartoon_origin', name:'🎭 Cartoon Origin Story + X-Ray Demo', editPrompt:'60s 9:16 flat 2.5D cartoon explainer in Taglish with X-ray demo & CTA.', badge:'PAANO NGA BA?! 🤯', color:'#facc15', tone:'Curiosity storytelling ("Paano nagawang...").', fallbackHook:'Paano nga ba naimbento \'to at bakit halos lahat meron na sa bahay?! 🤯👇' },
-  { id:'budol', name:'🔥 Budol Unboxing & First Reaction', editPrompt:'Fast jump cuts, zoom reveal, bold yellow Taglish captions.', badge:'SHOPEE BUDOL 🔥', color:'#ff7b29', tone:'Excited Taglish unboxing reaction.', fallbackHook:'Hindi ko inexpect na ganito kaganda!! 😱🔥' },
-  { id:'problem', name:'❌ Problem -> Solution (Before/After)', editPrompt:'Red problem hook, fast transition to product demo.', badge:'SOLUSYON NA TO ✅', color:'#ef4444', tone:'Relatable problem-solution Taglish hook.', fallbackHook:'Kung lagi kang nahihirapan sa araw-araw, ito na yung sagot!! 🙌' },
-  { id:'aesthetic', name:'✨ Aesthetic / Minimalist Cozy', editPrompt:'Smooth cuts, warm grade, minimal lowercase captions.', badge:'AESTHETIC FINDS ✨', color:'#f472b6', tone:'Soft aesthetic Taglish tone.', fallbackHook:'Ang ganda neto pang-upgrade ng daily setup mo ✨🤍' },
-  { id:'listicle', name:'👀 Top 3 Reasons / Quick Review', editPrompt:'Numbered pop-up badges (1, 2, 3), energetic pacing.', badge:'3 REASONS WHY 👀', color:'#38bdf8', tone:'Informative listicle Taglish hook.', fallbackHook:'3 dahilan bakit sulit na sulit bilhin \'to sa Shopee 👀👇' },
-  { id:'pricedrop', name:'💸 Price Drop / Sulit Sale Alert', editPrompt:'Zoom cuts, price tag pop-up, red/yellow sale banner.', badge:'SULIT SALE ALERT 💸', color:'#4ade80', tone:'Urgent FOMO Taglish sale alert.', fallbackHook:'Habang naka-sale pa sa Shopee, i-checkout mo na \'to bago maubos!! 💸😱' }
-];
-
-let storedStyles = JSON.parse(localStorage.getItem('hoops18Styles') || 'null') || defaultStyles;
-let lastUsedStyle = storedStyles[0], doneCount = 0;
-
-function renderStylesUI() {
-  const sel = document.getElementById('styleSelector'), list = document.getElementById('styleListContainer');
-  sel.innerHTML = `<option value="auto">🎲 AUTO-ROTATE (Iba-ibang style every post)</option>`;
-  list.innerHTML = '';
-  storedStyles.forEach(s => {
-    sel.innerHTML += `<option value="${s.id}">${s.name}</option>`;
-    list.innerHTML += `<div class="style-item"><b style="color:${s.color};font-size:12px;">${s.name}</b><div style="font-size:11px;color:#94a3b8;margin-top:3px;">${s.editPrompt}</div></div>`;
-  });
-  document.getElementById('styleCount').innerText = storedStyles.length;
-}
-renderStylesUI();
-
-function getSelectedStyle() {
-  const val = document.getElementById('styleSelector').value;
-  return val === 'auto' ? storedStyles[doneCount % storedStyles.length] : (storedStyles.find(s => s.id === val) || storedStyles[0]);
-}
-
-function addNewStyle() {
-  const name = document.getElementById('newStyleName').value.trim();
-  const editPrompt = document.getElementById('newStyleEdit').value.trim();
-  const badge = document.getElementById('newStyleBadge').value.trim() || 'SHOPEE FINDS 🔥';
-  const color = document.getElementById('newStyleColor').value;
-  const tone = document.getElementById('newStyleTone').value.trim();
-  if (!name || !editPrompt || !tone) return alert('Punan lahat ng fields!');
-  storedStyles.push({ id:'custom_'+Date.now(), name:'⭐ '+name, editPrompt, badge:badge.toUpperCase(), color, tone, fallbackHook:`${badge} — Check mo sa Shopee!! 🔥` });
-  localStorage.setItem('hoops18Styles', JSON.stringify(storedStyles));
-  renderStylesUI();
-  alert('Style saved!');
-}
-
-function switchTab(name, el) {
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-  el.classList.add('active');
-  document.getElementById('tab-'+name).classList.add('active');
-}
-
-function loadBrain() {
-  const s = JSON.parse(localStorage.getItem('hoops18Connect') || '{}');
-  if (s.ghUser) document.getElementById('ghUser').value = s.ghUser;
-  if (s.ghToken) document.getElementById('ghToken').value = s.ghToken;
-  if (s.geminiKey) document.getElementById('geminiKey').value = s.geminiKey;
-  if (s.hashtags) document.getElementById('brainHashtags').value = s.hashtags;
-}
-function saveBrain() {
-  localStorage.setItem('hoops18Connect', JSON.stringify({
-    ghUser: document.getElementById('ghUser').value.trim(),
-    ghToken: document.getElementById('ghToken').value.trim(),
-    geminiKey: document.getElementById('geminiKey').value.trim(),
-    hashtags: document.getElementById('brainHashtags').value.trim()
-  }));
-  log('🔗 Connected to GitHub HyperFrames & Shared Brain!');
-  alert('Saved & Connected!');
-}
-loadBrain();
-
-const canvas = document.getElementById('officeCanvas'), ctx = canvas.getContext('2d');
-function resize() { canvas.width = canvas.parentElement.clientWidth; canvas.height = canvas.parentElement.clientHeight - 48; }
-window.addEventListener('resize', resize); resize();
-
-function toIso(gx, gy) {
-  const cx = canvas.width * 0.48, cy = canvas.height * 0.19;
-  const tileW = Math.min(canvas.width, canvas.height) * 0.045, tileH = tileW * 0.52;
-  return { x: cx + (gx - gy) * tileW, y: cy + (gx + gy) * tileH };
-}
-
-function drawIsoRoom(gx, gy, gw, gh, color, label, active) {
-  const p1 = toIso(gx,gy), p2 = toIso(gx+gw,gy), p3 = toIso(gx+gw,gy+gh), p4 = toIso(gx,gy+gh);
-  ctx.save(); ctx.beginPath();
-  ctx.moveTo(p1.x,p1.y); ctx.lineTo(p2.x,p2.y); ctx.lineTo(p3.x,p3.y); ctx.lineTo(p4.x,p4.y); ctx.closePath();
-  ctx.fillStyle = active ? color+'44' : color+'18'; ctx.fill();
-  ctx.lineWidth = active ? 3 : 1.5; ctx.strokeStyle = active ? '#ffffff' : color;
-  if (active) { ctx.shadowColor = color; ctx.shadowBlur = 16; }
-  ctx.stroke(); ctx.restore();
-  if (label) { ctx.fillStyle = active ? '#fff' : color; ctx.font = 'bold 10px Segoe UI'; ctx.fillText(label, p1.x - 16, p1.y - 5); }
-}
-
-const rooms = [
-  { squad:'front', gx:0, gy:0, gw:3.8, gh:3.3, color:'#facc15', label:'FRONT OFFICE (2)' },
-  { squad:'research', gx:4.1, gy:0, gw:3.8, gh:3.3, color:'#38bdf8', label:'RESEARCH LAB (3)' },
-  { squad:'video', gx:0, gy:3.6, gw:3.8, gh:3.5, color:'#3b82f6', label:'HYPERFRAMES STUDIO (4)' },
-  { squad:'thumb', gx:4.1, gy:3.6, gw:3.8, gh:3.5, color:'#f472b6', label:'COVER STUDIO (3)' },
-  { squad:'court', gx:8.3, gy:0.3, gw:4.8, gh:6.8, color:'#f97316', label:'HALF-COURT LOUNGE (18-MAN BREAK)' },
-  { squad:'writers', gx:0, gy:7.5, gw:6.2, gh:3.3, color:'#a855f7', label:'WRITERS ROOM (3)' },
-  { squad:'ops', gx:6.6, gy:7.5, gw:6.5, gh:3.3, color:'#22c55e', label:'QA & CLUTCH DEPLOY (3)' }
-];
-
-const players = [
-  { name:'LeBron', role:'Chief of Staff', squad:'front', num:'23', jersey:'#eab308', trim:'#6b21a8', skin:'#6f4e37', h:18, workPos:{x:1.2,y:1.4}, loungePos:{x:9.0,y:1.2}, state:'IDLE', status:'IDLE' },
-  { name:'CP3', role:'Link & Vault', squad:'front', num:'3', jersey:'#1e293b', trim:'#cbd5e1', skin:'#8d5524', h:15, workPos:{x:2.6,y:2.1}, loungePos:{x:10.2,y:1.2}, state:'IDLE', status:'IDLE' },
-  { name:'Wemby', role:'Specs Scout', squad:'research', num:'1', jersey:'#0f172a', trim:'#e2e8f0', skin:'#8d5524', h:24, workPos:{x:5.0,y:1.2}, loungePos:{x:11.5,y:1.2}, state:'IDLE', status:'IDLE' },
-  { name:'Jokić', role:'Origin Finder', squad:'research', num:'15', jersey:'#1e3a8a', trim:'#facc15', skin:'#ffdbac', h:19, workPos:{x:6.5,y:1.5}, loungePos:{x:9.0,y:2.3}, state:'IDLE', status:'IDLE' },
-  { name:'SGA', role:'Trend Hunter', squad:'research', num:'2', jersey:'#0284c7', trim:'#f97316', skin:'#8d5524', h:17, workPos:{x:5.6,y:2.5}, loungePos:{x:10.2,y:2.3}, state:'IDLE', status:'IDLE' },
-  { name:'Curry', role:'Scene Director', squad:'video', num:'30', jersey:'#1d4ed8', trim:'#facc15', skin:'#d29b6e', h:16, workPos:{x:1.0,y:4.5}, loungePos:{x:11.5,y:2.3}, state:'IDLE', status:'IDLE' },
-  { name:'Luka', role:'Cut & Pacing', squad:'video', num:'77', jersey:'#581c87', trim:'#facc15', skin:'#f1c27d', h:18, workPos:{x:2.5,y:4.5}, loungePos:{x:9.0,y:3.4}, state:'IDLE', status:'IDLE' },
-  { name:'Kyrie', role:'Kinetic Text', squad:'video', num:'11', jersey:'#0369a1', trim:'#cbd5e1', skin:'#8d5524', h:16, workPos:{x:1.0,y:6.0}, loungePos:{x:10.2,y:3.4}, state:'IDLE', status:'IDLE' },
-  { name:'Ja', role:'FX & Transitions', squad:'video', num:'12', jersey:'#0f172a', trim:'#38bdf8', skin:'#6f4e37', h:16, workPos:{x:2.5,y:6.0}, loungePos:{x:11.5,y:3.4}, state:'IDLE', status:'IDLE' },
-  { name:'Tatum', role:'Frame Layout', squad:'thumb', num:'0', jersey:'#15803d', trim:'#ffffff', skin:'#a1663a', h:18, workPos:{x:5.0,y:4.6}, loungePos:{x:9.0,y:4.5}, state:'IDLE', status:'IDLE' },
-  { name:'Ant-Man', role:'Badge Hook', squad:'thumb', num:'5', jersey:'#166534', trim:'#38bdf8', skin:'#6f4e37', h:17, workPos:{x:6.6,y:4.8}, loungePos:{x:10.2,y:4.5}, state:'IDLE', status:'IDLE' },
-  { name:'Booker', role:'Color & CTA', squad:'thumb', num:'1', jersey:'#4c1d95', trim:'#f97316', skin:'#d29b6e', h:17, workPos:{x:5.8,y:6.1}, loungePos:{x:11.5,y:4.5}, state:'IDLE', status:'IDLE' },
-  { name:'KD', role:'VO Scriptwriter', squad:'writers', num:'35', jersey:'#312e81', trim:'#fb923c', skin:'#6b4423', h:20, workPos:{x:1.4,y:8.8}, loungePos:{x:9.0,y:5.6}, state:'IDLE', status:'IDLE' },
-  { name:'Klay', role:'Reels Caption', squad:'writers', num:'31', jersey:'#0284c7', trim:'#ffffff', skin:'#d29b6e', h:17, workPos:{x:3.1,y:9.2}, loungePos:{x:10.2,y:5.6}, state:'IDLE', status:'IDLE' },
-  { name:'Giannis', role:'SEO & Hashtags', squad:'writers', num:'34', jersey:'#14532d', trim:'#fde047', skin:'#5c3818', h:20, workPos:{x:4.8,y:8.8}, loungePos:{x:11.5,y:5.6}, state:'IDLE', status:'IDLE' },
-  { name:'Kawhi', role:'Link & QA Guard', squad:'ops', num:'2', jersey:'#1e293b', trim:'#ef4444', skin:'#6f4e37', h:18, workPos:{x:7.8,y:8.8}, loungePos:{x:9.2,y:6.5}, state:'IDLE', status:'IDLE' },
-  { name:'Jimmy', role:'Peak Scheduler', squad:'ops', num:'22', jersey:'#991b1b', trim:'#facc15', skin:'#6f4e37', h:17, workPos:{x:9.6,y:9.3}, loungePos:{x:10.5,y:6.5}, state:'IDLE', status:'IDLE' },
-  { name:'Dame', role:'Clutch Deployer', squad:'ops', num:'0', jersey:'#14532d', trim:'#ffffff', skin:'#8d5524', h:16, workPos:{x:11.4,y:8.8}, loungePos:{x:11.8,y:6.5}, state:'IDLE', status:'IDLE' }
-];
-players.forEach(p => { p.x = p.loungePos.x; p.y = p.loungePos.y; });
-
-function renderRosterGrid() {
-  const grid = document.getElementById('rosterGrid');
-  grid.innerHTML = players.map(p => {
-    const cls = p.status === 'WORKING' ? 'working' : '';
-    const bCls = p.status === 'WORKING' ? 'status-working' : (p.status === 'DONE' ? 'status-done' : 'status-idle');
-    return `<div class="agent-card ${cls}"><div style="width:22px;height:22px;border-radius:5px;background:${p.jersey};border:1.5px solid ${p.trim};font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;">${p.num}</div><div style="font-size:11.5px;font-weight:700;margin-top:4px;">${p.name}</div><div style="font-size:9.5px;color:#8b90b0;">${p.role}</div><span class="agent-badge ${bCls}">${p.status}</span></div>`;
-  }).join('');
-}
-renderRosterGrid();
-
-let tick = 0;
-function render() {
-  tick += 0.08;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  drawIsoRoom(-0.6, -0.6, 14.3, 12.0, '#334155', '', false);
-  rooms.forEach(r => drawIsoRoom(r.gx, r.gy, r.gw, r.gh, r.color, r.label, players.some(p => p.squad === r.squad && p.state === 'WORKING')));
-
-  const hoop = toIso(10.5, 0.7);
-  ctx.fillStyle = '#f97316'; ctx.fillRect(hoop.x-10, hoop.y-20, 20, 12);
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(hoop.x-10, hoop.y-20, 20, 12);
-  const ballPos = toIso(10.5, 3.8), bounce = Math.abs(Math.sin(tick * 1.5)) * 12;
-  ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(ballPos.x, ballPos.y - bounce, 4.5, 0, Math.PI*2); ctx.fill();
-
-  let workingCount = 0;
-  players.forEach((p, idx) => {
-    if (p.state === 'WORKING') workingCount++;
-    const roamX = p.state === 'IDLE' ? Math.sin(tick*0.4 + idx)*0.25 : 0;
-    const roamY = p.state === 'IDLE' ? Math.cos(tick*0.35 + idx)*0.25 : 0;
-    p.x += ((p.state === 'WORKING' ? p.workPos.x : p.loungePos.x + roamX) - p.x) * 0.07;
-    p.y += ((p.state === 'WORKING' ? p.workPos.y : p.loungePos.y + roamY) - p.y) * 0.07;
-
-    const pos = toIso(p.x, p.y), bob = Math.sin(tick*1.4 + idx) * (p.state === 'WORKING' ? 3.5 : 1.8);
-    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(pos.x, pos.y+3, 8, 4, 0, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = p.jersey; ctx.fillRect(pos.x-6, pos.y-p.h+bob, 12, p.h);
-    ctx.strokeStyle = p.trim; ctx.lineWidth = 1; ctx.strokeRect(pos.x-6, pos.y-p.h+bob, 12, p.h);
-    ctx.fillStyle = p.skin; ctx.beginPath(); ctx.arc(pos.x, pos.y-p.h-4+bob, 6.2, 0, Math.PI*2); ctx.fill();
-
-    ctx.font = 'bold 9px Segoe UI';
-    const textW = ctx.measureText(p.name).width + 8;
-    ctx.fillStyle = p.state === 'WORKING' ? '#ff7b29' : 'rgba(16,18,28,0.88)';
-    ctx.beginPath(); ctx.roundRect(pos.x - textW/2, pos.y - p.h - 24 + bob, textW, 14, 4); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.fillText(p.name, pos.x - textW/2 + 4, pos.y - p.h - 14 + bob);
-  });
-
-  document.getElementById('statWorking').innerText = `ACTIVE: ${workingCount} / 18`;
-  requestAnimationFrame(render);
-}
-render();
-
-function log(msg) { const b = document.getElementById('logBox'); b.innerHTML += `<br>> ${msg}`; b.scrollTop = b.scrollHeight; }
+const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-function setSquadState(sq, st, txt) { players.filter(p => p.squad === sq).forEach(p => { p.state = st; p.status = txt; }); renderRosterGrid(); }
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
+const log = m => { $('log').append(document.createElement('br'), '> ' + m); $('log').scrollTop = 1e6; };
 
-async function buildThumbnail(productName, styleObj) {
-  const tCanvas = document.getElementById('thumbCanvas'), tCtx = tCanvas.getContext('2d');
-  const video = document.getElementById('hiddenVideo'), img = document.getElementById('hiddenImg');
-  tCtx.fillStyle = '#111827'; tCtx.fillRect(0,0,540,960);
-  if (video.src && video.readyState >= 2) {
-    const s = Math.max(540/video.videoWidth, 960/video.videoHeight);
-    tCtx.drawImage(video, (540-video.videoWidth*s)/2, (960-video.videoHeight*s)/2, video.videoWidth*s, video.videoHeight*s);
-  } else if (img.src && img.complete && img.naturalWidth > 0) {
-    const s = Math.max(540/img.naturalWidth, 960/img.naturalHeight);
-    tCtx.drawImage(img, (540-img.naturalWidth*s)/2, (960-img.naturalHeight*s)/2, img.naturalWidth*s, img.naturalHeight*s);
-  } else {
-    const g = tCtx.createLinearGradient(0,0,540,960); g.addColorStop(0,styleObj.color); g.addColorStop(1,'#0f172a');
-    tCtx.fillStyle = g; tCtx.fillRect(0,0,540,960);
-  }
-  tCtx.fillStyle = 'rgba(0,0,0,0.52)'; tCtx.fillRect(0,0,540,200); tCtx.fillRect(0,750,540,210);
-  tCtx.fillStyle = styleObj.color; tCtx.fillRect(40,50,275,46);
-  tCtx.fillStyle = '#000'; tCtx.font = '900 23px Segoe UI'; tCtx.fillText(styleObj.badge.slice(0,20), 52, 81);
-  tCtx.fillStyle = '#fff'; tCtx.font = '900 40px Segoe UI'; tCtx.fillText((productName||'SULIT NA BUDOL?!').toUpperCase().slice(0,24), 40, 158);
-  tCtx.fillStyle = '#ef4444'; tCtx.fillRect(40,800,460,68);
-  tCtx.fillStyle = '#fff'; tCtx.font = '900 28px Segoe UI'; tCtx.fillText('CLICK LINK SA BABA 👇', 78, 844);
-  document.getElementById('thumbPreview').src = tCanvas.toDataURL('image/jpeg', 0.92);
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button, section').forEach(e => e.classList.remove('on'));
+  b.classList.add('on'); $(b.dataset.t).classList.add('on');
+});
+
+// Styles
+const defaults = [
+  ['Cartoon Origin Story','PAANO NGA BA?! 🤯','Curiosity storytelling'],
+  ['Budol Unboxing','SHOPEE BUDOL 🔥','Excited reaction'],
+  ['Problem → Solution','SOLUSYON NA TO ✅','Relatable problem then solution'],
+  ['Aesthetic Cozy','AESTHETIC FINDS ✨','Soft and calm'],
+  ['Top 3 Reasons','3 REASONS WHY 👀','Short listicle'],
+  ['Sale Alert','SULIT ALERT 💸','Energetic deal alert']
+].map(([name, badge, tone]) => ({ name, badge, tone }));
+let styles = load('hoops18Styles', defaults), count = 0;
+function drawStyles() {
+  $('styleSel').replaceChildren(new Option('🎲 Auto-rotate', 'auto'), ...styles.map((s, i) => new Option(s.name, i)));
+  $('styleList').replaceChildren(...styles.map(s => {
+    const d = document.createElement('div'); d.className = 'style'; d.textContent = s.name + ' — ' + s.tone; return d;
+  }));
+}
+$('addStyle').onclick = () => {
+  const name = $('sName').value.trim(), tone = $('sTone').value.trim();
+  if (!name || !tone) return alert('Lagyan ng name at tone.');
+  styles.push({ name, tone, badge: $('sBadge').value.trim() || 'SHOPEE FINDS' });
+  localStorage.setItem('hoops18Styles', JSON.stringify(styles)); drawStyles();
+};
+drawStyles();
+
+// Settings
+const fields = ['ghUser','ghToken','geminiKey','hashtags'];
+const saved = load('hoops18Connect', {});
+fields.forEach(f => { if (saved[f]) $(f).value = saved[f]; });
+$('save').onclick = () => {
+  localStorage.setItem('hoops18Connect', JSON.stringify(Object.fromEntries(fields.map(f => [f, $(f).value.trim()]))));
+  alert('Saved!');
+};
+
+// Players: name, number, color, squad
+const players = 'LeBron,23,#eab308,0|CP3,3,#64748b,0|Wemby,1,#475569,1|Jokić,15,#1e40af,1|SGA,2,#0284c7,1|Curry,30,#1d4ed8,2|Luka,77,#7e22ce,2|Kyrie,11,#0369a1,2|Ja,12,#334155,2|Tatum,0,#15803d,3|Ant,5,#166534,3|Booker,1,#6d28d9,3|KD,35,#4338ca,4|Klay,31,#0891b2,4|Giannis,34,#14532d,4|Kawhi,2,#57534e,5|Jimmy,22,#991b1b,5|Dame,0,#065f46,5'
+  .split('|').map((s, i) => { const [name, num, color, squad] = s.split(','); return { name, num, color, squad: +squad, i, busy: false, x: .72 + (i % 3) * .1, y: .12 + Math.floor(i / 3) * .13 }; });
+// Rooms: label, grid x, grid y, neon color
+const rooms = [['FRONT OFFICE',0,0,'#facc15'],['RESEARCH LAB',4,0,'#22d3ee'],['VIDEO STUDIO',8,0,'#3b82f6'],['COVER STUDIO',0,4,'#f472b6'],['WRITERS ROOM',8,4,'#a855f7'],['QA & DEPLOY',0,8,'#22c55e']];
+
+// Pixel character
+function sprite(g, p, x, y, s) {
+  const r = (dx, dy, w, h, c) => { g.fillStyle = c; g.fillRect(x + dx * s, y + dy * s, w * s, h * s); };
+  const skin = ['#f1c7a0','#c68642','#8d5524'][p.i % 3], hair = p.i % 4 ? '#1c1310' : '#7a4a1e';
+  const st = p.step || 0;
+  r(-3,-3,2,3 - Math.max(0, st) * 1.5,'#2b2f45'); r(1,-3,2,3 - Math.max(0, -st) * 1.5,'#2b2f45');
+  r(-4,-9,8,6,p.color); r(-5,-8,1,4,skin); r(4,-8,1,4,skin);
+  r(-4,-15,8,6,skin); r(-4,-16,8,2,hair);
+  if (p.i % 3 === 0) r(-4,-14,8,1,'#f97316');
+  r(-2,-12,1,1,'#111'); r(1,-12,1,1,'#111');
+  g.fillStyle = '#fff'; g.font = `bold ${4 * s}px sans-serif`; g.textAlign = 'center'; g.fillText(p.num, x, y - 4.5 * s);
 }
 
-async function generateOutputs(productName, link, styleObj) {
-  const hashtags = document.getElementById('brainHashtags').value, apiKey = document.getElementById('geminiKey').value.trim();
-  const fallbackVo = `Paano nga ba mas mapapadali ang buhay mo gamit ang ${productName}? Dati sobrang hassle, pero ngayon dahil sa modern design nito, tipid na sa oras at budget! Click link sa baba habang naka-sale pa!`;
-  const fallbackCap = `${styleObj.fallbackHook}\n\nGrabe sobrang sulit nito!! 😱🔥 Check out ${productName} sa Shopee!\n\n🛒 Click link habang naka-sale pa:\n👉 ${link || '[Shopee Link]'}\n\n${hashtags}`;
-  if (!apiKey) return { vo: fallbackVo, cap: fallbackCap };
+function drawRoster() {
+  $('roster').replaceChildren(...players.map(p => {
+    const d = document.createElement('div'), c = document.createElement('canvas');
+    d.style.textAlign = 'center'; c.width = 40; c.height = 52;
+    sprite(c.getContext('2d'), p, 20, 50, 3);
+    d.append(c, document.createElement('br'), p.name, document.createElement('br'), p.busy ? '🟠 WORKING' : 'IDLE');
+    return d;
+  }));
+}
+function squads(ids, busy) { players.forEach(p => { if (ids.includes(p.squad)) p.busy = busy; }); drawRoster(); }
+// Mga pupuntahan kapag walang trabaho: [x, y, icon]
+let restDay = load('hoopsRest', false);
+const spots = [
+  [5,9,'🏀'],[7,9.2,'🏀'],[9.5,9,'🏀'],[5.5,11,'💬'],[10,11.2,'💬'],
+  [1.4,13.3,'☕'],[2.6,13.4,'☕'],[3.8,13.6,'☕'],[5.8,13.2,'🥤'],
+  [7,14.1,'💤'],[9,14.2,'💤'],[10.6,14,'📱'],[11,13,'📖'],
+  [1.8,1,'📝'],[5.8,1,'💬'],[9.8,1,'📝'],[1.8,5,'💬'],[9.8,5,'📝'],[1.8,9,'💬'],
+  [4.4,4.6,'💬'],[7.2,7,'💬'],[7.2,4.6,'👀'],
+  [1.2,17.3,'📺'],[2.8,17.4,'📺'],[4.2,17.2,'📺'],
+  [6.9,16.6,'🎱'],[10.3,16.6,'🎱'],[8.6,17.8,'🎱'],
+  [13.4,1.6,'🍚'],[14.8,1.6,'🍜'],[16.2,1.6,'🍗'],[13.4,3.9,'🍚'],[14.8,3.9,'🥤'],[16.2,3.9,'🍜'],
+  [13.5,7.3,'😴'],[16,7.3,'😴'],[13.5,9.1,'😴'],[16,9.1,'😴'],[13.5,10.9,'😴'],[16,10.9,'😴']
+];
+// Isang tao lang kada kama
+// Maiikling kuwentuhan (sagutan)
+const chats = [
+  ['Kape muna tayo?','G, libre mo ha.'],['Kumain ka na?','Mamaya, busog pa.'],
+  ['Laro tayo bilyar!','Talo ka na naman niyan.'],['Napanood mo yung game?','Grabe yung last shot!'],
+  ['May bagong product ba?','Hinihintay ko pa si boss.'],['Antok ako.','Magkape ka kasi.'],
+  ['Ganda ng hook mo ah.','Salamat, pre!'],['Sino sa TV remote?','Hindi ako!'],
+  ['Anong ulam?','Adobo daw!'],['Idlip muna ako.','Gisingin kita pag may deploy.']
+];
+const workChats = [['Ayos na ba script?','Malapit na!'],['Check mo yung link.','Sige, tingnan ko.'],['Cover muna ako.','Go, ako sa caption.']];
+let talk = null, nextTalk = 0;
+const roam = (p, t) => {
+  const free = restDay ? spots.filter(q => q[1] >= 8.5 || q[0] >= 12) : spots;
+  const open = free.filter(([x, y, w]) => w !== '😴' || !players.some(q => q !== p && q.goal && q.goal[0] === x && q.goal[1] === y));
+  const [x, y, what] = open[Math.floor(Math.random() * open.length)];
+  const j = () => what === '😴' ? 0 : Math.random() * .6 - .3;
+  p.goal = [x + j(), y + j()]; p.what = what; p.until = 0;
+};
+const lounge = p => [4.8 + (p.i % 6) * 1.2, 8.8 + Math.floor(p.i / 6)];
+players.forEach(p => [p.x, p.y] = lounge(p));
+drawRoster();
+
+const cv = $('office'), ctx = cv.getContext('2d');
+let last = 0;
+// I-tap ang arena para mag-zoom
+let zoom = false;
+cv.onclick = () => {
+  zoom = !zoom; $('arena').style.overflow = zoom ? 'auto' : '';
+  Object.assign(cv.style, zoom ? { flex: 'none', width: '220%', height: '220%' } : { flex: '', width: '', height: '' });
+};
+function frame(t) {
+  const w = cv.width = cv.clientWidth, h = cv.height = cv.clientHeight;
+  const u = Math.min(w / 37, (h - 50) / 17);
+  const iso = (x, y, z = 0) => [w / 2 + .5 * u + (x - y) * u, 40 + (x + y) * u / 2 - z * u];
+  const poly = (pts, fill, line, glow = 0) => {
+    ctx.beginPath(); pts.forEach(q => ctx.lineTo(...iso(...q))); ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill();
+    if (line) { ctx.shadowColor = line; ctx.shadowBlur = glow; ctx.strokeStyle = line; ctx.lineWidth = 1.5; ctx.stroke(); ctx.shadowBlur = 0; }
+  };
+  const tile = (x, y, a, b, fill, line, glow) => poly([[x,y],[x+a,y],[x+a,y+b],[x,y+b]], fill, line, glow);
+  const sign = (str, x, y, z, c) => {
+    const size = Math.max(8, u * .38), [sx, sy] = iso(x, y, z);
+    ctx.font = `bold ${size}px monospace`; ctx.textAlign = 'center';
+    const tw = ctx.measureText(str).width + 10;
+    ctx.fillStyle = '#0b0c12dd'; ctx.fillRect(sx - tw / 2, sy - size, tw, size + 6);
+    ctx.fillStyle = c; ctx.fillText(str, sx, sy);
+  };
+  const on = n => players.some(p => p.squad === n && p.busy);
+  tile(-.5, -.5, 12.6, 19, '#11121d', '#282c42');
+  tile(0, 15.6, 5.6, 2.6, '#1e3a8a55', '#60a5fa', 6);
+  tile(6, 15.6, 5.6, 2.6, '#14532d55', '#4ade80', 6);
+  tile(12.1, -.5, 5.7, 12.6, '#11121d', '#282c42');
+  tile(12.4, 0, 5, 5.6, '#78350f44', '#fbbf24', 6);
+  tile(12.4, 6, 5, 5.8, '#312e8155', '#818cf8', 6);
+  tile(0, 12.2, 11.6, 2.8, '#7c5a3c55', '#d9a066', 6);
+  tile(6.2, 13, 5.2, 1.6, '#7f1d1d88', '#fca5a5');
+  rooms.forEach(([, x, y, c], n) => {
+    tile(x, y, 3.6, 3.6, c + (on(n) ? '77' : '2e'), c, on(n) ? 20 : 6);
+    for (let k = .9; k < 3.6; k += .9) { tile(x + k, y, .01, 3.6, c, c); tile(x, y + k, 3.6, .01, c, c); }
+    poly([[x,y,0],[x+3.6,y,0],[x+3.6,y,.8],[x,y,.8]], '#1b1d2e', c);
+    poly([[x,y,0],[x,y+3.6,0],[x,y+3.6,.8],[x,y,.8]], '#151726', c);
+  });
+  // 4 sariling mini court sa lounge
+  [['#6d28d9',0,0],['#16a34a',1,0],['#475569',0,1],['#2563eb',1,1]].forEach(([c, i, j]) => {
+    const x = 4 + i * 3.8, y = 8 + j * 1.8;
+    tile(x, y, 3.8, 1.8, c, '#fff');
+    tile(i ? x + 2.7 : x, y + .45, 1.1, .9, '#d9a066', '#fff');
+    ctx.beginPath(); ctx.ellipse(...iso(x + 1.9, y + .9), u * .75, u * .38, 0, 0, 7);
+    ctx.strokeStyle = '#fff'; ctx.stroke();
+  });
+  // Gintong tropeo sa gitna ng apat na court
+  const [gx, gy] = iso(7.8, 9.8), k = u * .5;
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath(); ctx.moveTo(gx - k, gy - k * 2.6); ctx.lineTo(gx + k, gy - k * 2.6);
+  ctx.quadraticCurveTo(gx + k * .8, gy - k, gx, gy - k); ctx.quadraticCurveTo(gx - k * .8, gy - k, gx - k, gy - k * 2.6); ctx.fill();
+  ctx.fillRect(gx - k * .15, gy - k * 1.1, k * .3, k * .8); ctx.fillRect(gx - k * .6, gy - k * .35, k * 1.2, k * .35);
+
+  // Gitnang hub: umiikot na singsing at bola
+  const busy = players.some(p => p.busy), [cx, cy] = iso(5.8, 5.8);
+  [1.9, 1.4, .9].forEach((r, k) => {
+    ctx.beginPath(); ctx.ellipse(cx, cy, r * u * 1.3, r * u * .65, 0, 0, 7);
+    ctx.fillStyle = '#f9731618'; ctx.fill();
+    ctx.setLineDash(k === 1 ? [6, 6] : []); ctx.lineDashOffset = -t / (busy ? 20 : 80);
+    ctx.strokeStyle = '#fb923c'; ctx.stroke(); ctx.setLineDash([]);
+  });
+  const by = cy - u * (1.4 + Math.sin(t / 500) * .15);
+  ctx.shadowColor = '#f97316'; ctx.shadowBlur = busy ? 35 : 18; ctx.fillStyle = '#f97316';
+  ctx.beginPath(); ctx.arc(cx, by, u * .75, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.strokeStyle = '#431407'; ctx.beginPath();
+  ctx.moveTo(cx - u * .75, by); ctx.lineTo(cx + u * .75, by); ctx.moveTo(cx, by - u * .75); ctx.lineTo(cx, by + u * .75); ctx.stroke();
+
+  const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
+  players.forEach(p => {
+    const n = players.filter(q => q.squad === p.squad).indexOf(p), [, rx, ry] = rooms[p.squad];
+    if (p.busy) p.goal = null;
+    else if (!p.goal || (p.until && t > p.until)) roam(p, t);
+    const [tx, ty] = p.busy ? [rx + .9 + (n % 2) * 1.6, ry + .9 + Math.floor(n / 2) * 1.6] : p.goal;
+    const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
+    const move = Math.min(d, dt * (p.busy ? 6 : 1.1 + (p.i % 4) * .2));
+    if (d > .02) { p.x += dx / d * move; p.y += dy / d * move; }
+    p.walking = d > .08;
+    p.step = p.walking ? Math.sin(t / 90 + p.i) : 0;
+    if (!p.busy && !p.walking && !p.until) p.until = t + 3000 + Math.random() * 6000;
+  });
+
+  // Mga gamit at players, iginuguhit mula likod paharap
+  const things = [];
+  rooms.forEach(([, x, y, c], n) => {
+    [[.5,1.4],[2.1,1.4],[.5,3],[2.1,3]].forEach(([dx, dy]) => things.push([x + dx + y + dy + .5, () => {
+      const a = x + dx, b = y + dy;
+      poly([[a,b+.45,0],[a+.9,b+.45,0],[a+.9,b+.45,.4],[a,b+.45,.4]], '#3f2d20');
+      tile(a - .02 - .4, b - .4, .9, .45, '#8b5e3c');
+      poly([[a+.15,b+.1,.45],[a+.75,b+.1,.45],[a+.75,b+.1,.95],[a+.15,b+.1,.95]], on(n) ? c : '#0c0e16', '#64748b');
+    }]));
+    things.push([x + y + .8, () => {
+      const [px, py] = iso(x + .35, y + .35);
+      ctx.fillStyle = '#7c2d12'; ctx.fillRect(px - u * .15, py - u * .3, u * .3, u * .3);
+      ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(px, py - u * .55, u * .32, 0, 7); ctx.fill();
+    }]);
+  });
+  // Kahong furniture: x, y, lapad, lalim, taas, kulay
+  const block = (x, y, a, b, z, top, front, depth = x + y + (a + b) / 2) => things.push([depth, () => {
+    poly([[x,y+b,0],[x+a,y+b,0],[x+a,y+b,z],[x,y+b,z]], front);
+    poly([[x+a,y,0],[x+a,y+b,0],[x+a,y+b,z],[x+a,y,z]], front);
+    poly([[x,y,z],[x+a,y,z],[x+a,y+b,z],[x,y+b,z]], top, '#0b0c12');
+  }]);
+  const icon = (str, x, y, z) => things.push([99, () => {
+    ctx.font = `${Math.max(9, u * .55)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(str, ...iso(x, y, z));
+  }]);
+  // Pantry: counter, coffee machine, water dispenser
+  block(.6, 12.4, 4.6, .6, .7, '#e5e7eb', '#94a3b8');
+  block(1, 12.5, .6, .4, 1.4, '#374151', '#111827', 15);
+  block(2.2, 12.5, .5, .4, 1.3, '#ef4444', '#991b1b', 15.1);
+  block(5.5, 12.4, .5, .5, 1.3, '#bae6fd', '#e5e7eb');
+  icon('☕', 1.3, 12.7, 1.9);
+  // Sofa, coffee table, bookshelf
+  block(6.4, 13.1, 4.8, .4, .9, '#3b82f6', '#1e40af');
+  block(6.4, 13.5, 4.8, .6, .35, '#60a5fa', '#1d4ed8');
+  block(8, 14.5, 1.6, .5, .35, '#a16207', '#713f12');
+  block(11, 12.3, .5, 1.6, 1.6, '#92400e', '#78350f', 24);
+  ['📚', '🖼️', '🕒'].forEach((e, i) => icon(e, 7 + i * 1.7, 12.3, 1.8));
+  // TV area: TV na may gumagalaw na ilaw, at sofa
+  block(1, 15.8, 3.4, .2, 1.8, '#111827', '#0b0c12');
+  things.push([19, () => poly([[1.2,16.01,.3],[4.2,16.01,.3],[4.2,16.01,1.6],[1.2,16.01,1.6]], `hsl(${Math.floor(t / 900) * 47 % 360} 70% 45%)`)]);
+  block(1.2, 17.6, 3.2, .5, .5, '#f472b6', '#be185d');
+  // Bilyaran
+  block(7.4, 16.4, 2.4, 1.1, .7, '#15803d', '#78350f');
+  things.push([26, () => [['#fff',7.8,16.9],['#facc15',8.8,16.7],['#ef4444',9.1,17],['#3b82f6',9.2,16.7],['#111',8.9,17.1]].forEach(([c, x, y]) => {
+    ctx.fillStyle = c; ctx.beginPath(); ctx.arc(...iso(x, y, .75), Math.max(1.5, u * .1), 0, 7); ctx.fill();
+  })]);
+  // Dining: mahabang mesa, plato, upuan
+  block(13, 2.3, 3.8, 1, .6, '#d6a46c', '#8b5e3c');
+  [13.4, 14.8, 16.2].forEach(x => {
+    [1.7, 3.5].forEach(y => block(x - .2, y, .4, .4, .3, '#dc2626', '#7f1d1d'));
+    things.push([19.8, () => { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(...iso(x, 2.8, .65), u * .28, u * .14, 0, 0, 7); ctx.fill(); }]);
+  });
+  // Tulugan: 6 kama na may unan at kumot
+  [13.5, 16].forEach(x => [7.3, 9.1, 10.9].forEach(y => {
+    block(x - .8, y - .5, 1.6, 1, .3, '#e0e7ff', '#4338ca', x + y - .6);
+    block(x - .75, y - .35, .4, .7, .42, '#fff', '#cbd5e1', x + y - .5);
+    block(x - .1, y - .5, .9, 1, .36, '#6366f1', '#3730a3', x + y - .4);
+  }));
+  // Dekorasyon at office chairs sa bawat room
+  rooms.forEach(([, x, y, c]) => {
+    block(x + 1.3, y + .15, 1.1, .08, 1.2, '#f8fafc', c);
+    block(x + 3.1, y + .2, .35, .35, 1, '#cbd5e1', '#64748b');
+    [[.75,2.15],[2.35,2.15]].forEach(([dx, dy]) => block(x + dx, y + dy, .4, .4, .3, '#111827', '#374151'));
+  });
+  players.forEach(p => { if (!p.walking) icon(p.busy ? '⌨️' : p.what || '', p.x, p.y, 1.7); });
+  players.forEach(p => things.push([p.x + p.y, () => {
+    const [x, y0] = iso(p.x, p.y), y = y0 - (p.walking ? Math.abs(p.step) * 2 : Math.sin(t / (p.busy ? 120 : 600) + p.i));
+    const size = Math.max(1, u / 18);
+    if (p.what === '😴' && !p.busy && !p.walking) {
+      ctx.save(); ctx.translate(x + 8 * size, y - u * .4); ctx.rotate(-Math.PI / 2); sprite(ctx, p, 0, 0, size); ctx.restore();
+    } else sprite(ctx, p, x, y, size);
+  }]));
+  things.sort((a, b) => a[0] - b[0]).forEach(o => o[1]());
+
+  rooms.forEach(([label, x, y, c]) => sign(label, x + 1.8, y, 1.2, c));
+  sign('TV SPACE', 2.8, 15.8, 2.3, '#60a5fa');
+  sign('BILYARAN', 8.6, 16, 1.7, '#4ade80');
+  sign('DINING', 14.9, .2, 1.4, '#fbbf24');
+  sign('TULUGAN', 14.9, 6.2, 1.4, '#a5b4fc');
+
+  // Name tags: laging nasa ibabaw ng lahat
+  const tag = Math.max(8, Math.min(12, u * .36));
+  ctx.font = `bold ${tag}px sans-serif`; ctx.textAlign = 'center';
+  players.forEach(p => {
+    const [x, y] = iso(p.x, p.y), top = y - 18 * Math.max(1, u / 18) - 3;
+    const tw = ctx.measureText(p.name).width + 6;
+    ctx.fillStyle = p.busy ? '#c2410c' : '#0b0c12cc'; ctx.fillRect(x - tw / 2, top - tag, tw, tag + 3);
+    ctx.fillStyle = '#fff'; ctx.fillText(p.name, x, top);
+  });
+
+  // Kuwentuhan: dalawang magkalapit na nakahinto
+  if (t > nextTalk) {
+    nextTalk = t + 6500; talk = null;
+    const still = players.filter(p => !p.walking).sort(() => Math.random() - .5);
+    for (const a of still) {
+      const b = still.find(q => q !== a && q.busy === a.busy && Math.hypot(a.x - q.x, a.y - q.y) < 3);
+      if (b) { const list = a.busy ? workChats : chats; talk = { a, b, lines: list[Math.floor(Math.random() * list.length)], start: t }; break; }
+    }
+    if (!talk) nextTalk = t + 800;
+  }
+  if (talk && t - talk.start < 5600) {
+    const second = t - talk.start > 2800, p = second ? talk.b : talk.a;
+    if (!p.walking) sign(talk.lines[+second], p.x, p.y, 3.1, '#fde047');
+  }
+  sign('THE HUDDLE', 5.8, 5.8, 2.8, '#fb923c');
+  sign(restDay ? 'PANTRY · REST DAY 😴' : 'PANTRY & BREAK ROOM', 5.8, 15.2, 0, '#d9a066');
+  sign('HOOPS CUP LOUNGE', 7.8, 11.6, 0, '#f97316');
+  $('stats').textContent = `ACTIVE ${players.filter(p => p.busy).length}/18 · DONE ${count}`;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// Cover: bagong element bawat run para walang natitirang lumang file
+async function readMedia(file) {
+  if (!file) return null;
+  const isVideo = file.type.startsWith('video/');
+  const el = document.createElement(isVideo ? 'video' : 'img');
+  const ready = new Promise((ok, fail) => {
+    el.onerror = fail;
+    if (isVideo) { el.muted = true; el.playsInline = true; el.preload = 'auto';
+      el.onloadedmetadata = () => el.currentTime = Math.min(2, el.duration / 2); el.onseeked = ok;
+    } else el.onload = ok;
+  });
+  el.src = URL.createObjectURL(file);
+  try { await Promise.race([ready, sleep(4000).then(() => { throw 0; })]); return el; }
+  catch { log('Hindi mabasa ang file, plain cover muna.'); return null; }
+}
+function makeCover(name, badge, el) {
+  const c = document.createElement('canvas'); c.width = 540; c.height = 960;
+  const g = c.getContext('2d');
+  g.fillStyle = '#1e293b'; g.fillRect(0, 0, 540, 960);
+  if (el) {
+    const w = el.videoWidth || el.naturalWidth, h = el.videoHeight || el.naturalHeight, s = Math.max(540 / w, 960 / h);
+    g.drawImage(el, (540 - w * s) / 2, (960 - h * s) / 2, w * s, h * s);
+  }
+  const band = (y, color, text, size) => {
+    g.fillStyle = color; g.fillRect(30, y, 480, 80);
+    g.fillStyle = '#fff'; g.font = `900 ${size}px sans-serif`; g.textAlign = 'center';
+    g.fillText(text, 270, y + 52, 450);
+  };
+  band(50, '#111827cc', badge, 34);
+  band(150, '#111827cc', name.toUpperCase(), 36);
+  band(820, '#ef4444', 'CLICK LINK SA BABA 👇', 32);
+  $('thumb').src = c.toDataURL('image/jpeg', .92);
+}
+
+async function write(name, link, style) {
+  const tags = $('hashtags').value, key = $('geminiKey').value.trim();
+  const out = {
+    script: `Naghahanap ka ba ng ${name}? Tingnan mo muna ang specs at presyo. Nasa link sa baba!`,
+    caption: `${style.badge}\n\n${name}\n👉 ${link || '[Shopee Link]'}\n\n#affiliate ${tags}`
+  };
+  if (!key) return out;
   try {
-    const geminiEndpoint = 'https://googleapis.com' + encodeURIComponent(apiKey);
-    const res = await fetch(geminiEndpoint, {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ contents:[{ parts:[{ text:`Product: "${productName}". Style: "${styleObj.name}" (${styleObj.tone}). Return TWO parts separated by ===CAPTION===: 1) A short 3-sentence Taglish video script hook; ===CAPTION=== 2) A viral Taglish Facebook Reels & Shopee Video post caption with link ${link} and hashtags ${hashtags}` }] }] })
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ contents: [{ parts: [{ text: `Product: ${name}. Style: ${style.name} (${style.tone}). Write (1) a 2-sentence Taglish video script, then the line ===CAPTION=== then (2) a Taglish caption with link ${link}, the tag #affiliate and ${tags}. Do not invent specs, prices, reviews or personal use.` }] }] })
     });
     const data = await res.json();
-    const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    if (raw.includes('===CAPTION===')) {
-      const parts = raw.split('===CAPTION===');
-      return { vo: parts[0].trim(), cap: parts[1].trim() };
-    }
-    return { vo: fallbackVo, cap: fallbackCap };
-  } catch { return { vo: fallbackVo, cap: fallbackCap }; }
+    if (!res.ok) throw new Error(data.error?.message || res.status);
+    const [a, b] = data.candidates[0].content.parts.map(p => p.text || '').join('').split('===CAPTION===');
+    if (b) return { script: a.trim(), caption: b.trim() };
+    log('Kakaiba ang sagot ng Gemini, template muna.');
+  } catch (e) { log('Gemini error: ' + e.message + ' (template muna)'); }
+  return out;
 }
 
-async function runPipeline() {
-  const file = document.getElementById('mediaInput').files[0];
-  const productName = document.getElementById('productName').value.trim();
-  const shopeeLink = document.getElementById('shopeeLink').value.trim();
-  if (!productName) return alert('Ilagay muna ang Product Name!');
-
-  lastUsedStyle = getSelectedStyle();
-  document.getElementById('startBtn').disabled = true;
-
-  log('🏀 LeBron, CP3, Wemby, Jokić & SGA sprinting to Front Office & Research Lab!');
-  setSquadState('front','WORKING','WORKING'); setSquadState('research','WORKING','WORKING');
-  await sleep(1800);
-  setSquadState('front','IDLE','DONE'); setSquadState('research','IDLE','DONE');
-
-  log('🔥 10 Players sprinting to HyperFrames Studio (4), Cover Art (3) & Writers Room (3)!');
-  setSquadState('video','WORKING','WORKING'); setSquadState('thumb','WORKING','WORKING'); setSquadState('writers','WORKING','WORKING');
-
-  if (file) {
-    if (file.type.startsWith('video/')) {
-      const v = document.getElementById('hiddenVideo'); v.src = URL.createObjectURL(file);
-      await new Promise(r => { v.onloadeddata = r; setTimeout(r,1400); });
-      v.currentTime = Math.min(2, v.duration || 1);
-    } else if (file.type.startsWith('image/')) {
-      const im = document.getElementById('hiddenImg'); im.src = URL.createObjectURL(file);
-      await new Promise(r => { im.onload = r; setTimeout(r,1000); });
-    }
-  }
-
-  await buildThumbnail(productName, lastUsedStyle);
-  const out = await generateOutputs(productName, shopeeLink, lastUsedStyle);
-  document.getElementById('hfScriptOutput').value = out.vo;
-  document.getElementById('captionOutput').value = out.cap;
-
-  await sleep(1800);
-  setSquadState('video','IDLE','DONE'); setSquadState('thumb','IDLE','DONE'); setSquadState('writers','IDLE','DONE');
-
-  log('🛡️ Kawhi, Jimmy & Dame checking final output...');
-  setSquadState('ops','WORKING','WORKING');
-  await sleep(1200);
-  setSquadState('ops','IDLE','DONE');
-
-  document.getElementById('emptyApproval').style.display = 'none';
-  document.getElementById('approvalCard').style.display = 'flex';
-  document.getElementById('tabCount').innerText = '1';
-  document.getElementById('statApproval').innerText = 'NEEDS YOU: 1';
-  document.getElementById('startBtn').disabled = false;
-  log('⚠️ Ready! Open 🛡️ Approval tab to trigger HyperFrames GitHub MP4 render!');
-}
-
-async function triggerGitHubHyperFrames() {
-  const ghUser = document.getElementById('ghUser').value.trim();
-  const ghToken = document.getElementById('ghToken').value.trim();
-  const productName = document.getElementById('productName').value.trim();
-  const scriptText = document.getElementById('hfScriptOutput').value.trim();
-  if (!ghUser || !ghToken) return alert('Ilagay muna ang GitHub Username at Token sa 🧠 Connect tab!');
-
-  log('🚀 Sending video job to GitHub HyperFrames repository...');
-  setSquadState('video','WORKING','WORKING');
+const showRest = () => { $('rest').textContent = restDay ? '💼 BALIK TRABAHO' : '🛌 REST DAY'; $('start').disabled = restDay; };
+$('rest').onclick = () => { restDay = !restDay; localStorage.setItem('hoopsRest', restDay); players.forEach(p => p.goal = null); showRest(); log(restDay ? 'Rest day ng team.' : 'Balik trabaho na.'); };
+showRest();
+$('start').onclick = async () => {
+  const name = $('productName').value.trim();
+  if (!name) return alert('Ilagay muna ang Product Name!');
+  const style = styles[$('styleSel').value === 'auto' ? count % styles.length : +$('styleSel').value];
+  $('start').disabled = $('rest').disabled = true;
   try {
-    const ghApiUrl = 'https://github.com' + encodeURIComponent(ghUser) + '/hyperframes/actions/workflows/render-affiliate.yml/dispatches';
-    const res = await fetch(ghApiUrl, {
-      method:'POST',
-      headers:{ 'Authorization':'Bearer ' + ghToken, 'Accept':'application/vnd.github+json', 'Content-Type':'application/json' },
-      body: JSON.stringify({ ref:'main', inputs:{ product_name:productName, script_text:scriptText } })
+    squads([0, 1], true); await sleep(1800); squads([0, 1], false);
+    squads([2, 3, 4], true);
+    makeCover(name, style.badge, await readMedia($('media').files[0]));
+    const out = await write(name, $('link').value.trim(), style);
+    $('script').value = out.script; $('caption').value = out.caption;
+    await sleep(1800); squads([2, 3, 4], false);
+    squads([5], true); await sleep(1200);
+    count++; log('Ready na! Buksan ang Approval tab.');
+  } catch (e) { log('Error: ' + e.message); }
+  squads([0, 1, 2, 3, 4, 5], false);
+  $('rest').disabled = false; showRest();
+};
+
+$('render').onclick = async () => {
+  const user = $('ghUser').value.trim(), token = $('ghToken').value.trim();
+  const name = $('productName').value.trim(), script = $('script').value.trim();
+  if (!user || !token) return alert('Ilagay ang GitHub username at token sa Connect tab.');
+  if (!name || !script) return alert('I-deploy muna ang agents para may script.');
+  const repo = encodeURIComponent(user) + '/hyperframes';
+  $('render').disabled = true; squads([2], true);
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/render-affiliate.yml/dispatches`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' },
+      body: JSON.stringify({ ref: 'main', inputs: { product_name: name, script_text: script } })
     });
-    if (res.status === 204) {
-      log('✅ SUCCESS! HyperFrames is rendering your MP4 on GitHub Actions!');
-      const linkBtn = document.getElementById('actionsLink');
-      linkBtn.href = 'https://github.com' + encodeURIComponent(ghUser) + '/hyperframes/actions';
-      linkBtn.style.display = 'inline-block';
-      doneCount++;
-      document.getElementById('statDone').innerText = `RENDERED: ${doneCount}`;
-      alert('Video render started on GitHub! Click "Open GitHub Actions" in ~1 minute to download your MP4.');
-    } else {
-      const err = await res.json();
-      log(`❌ GitHub Error: ${err.message || res.status}`);
-      alert(`GitHub Error: ${err.message}`);
-    }
-  } catch { log('❌ Network error connecting to GitHub API.'); }
-  setTimeout(() => setSquadState('video','IDLE','DONE'), 4000);
-}
+    if (!res.ok) throw new Error(res.status + ' ' + ((await res.json().catch(() => ({}))).message || ''));
+    $('actions').href = `https://github.com/${repo}/actions`; $('actions').hidden = false;
+    alert('Naipadala na sa GitHub. I-check ang Actions kung green bago mag-download.');
+  } catch (e) { alert('GitHub error: ' + e.message); }
+  squads([2], false); $('render').disabled = false;
+};
 
-function approveAndDeploy() {
-  const txt = document.getElementById('captionOutput'); txt.select(); document.execCommand('copy');
-  document.getElementById('statApproval').innerText = 'NEEDS YOU: 0';
-  document.getElementById('tabCount').innerText = '0';
-  document.getElementById('approvalCard').style.display = 'none';
-  document.getElementById('emptyApproval').style.display = 'block';
-  log('🎉 Caption & Shopee link copied! All 18 NBA players returned to Lounge.');
-  alert('Caption & Shopee link copied to clipboard!');
-}
-
-function downloadThumbnail() {
-  const a = document.createElement('a'); a.download = 'affiliate-cover.jpg'; a.href = document.getElementById('thumbPreview').src; a.click();
-}
+$('copy').onclick = () => navigator.clipboard.writeText($('caption').value)
+  .then(() => alert('Copied!'), () => { $('caption').select(); alert('Pindutin ang Ctrl+C para i-copy.'); });
+$('dl').onclick = () => {
+  if (!$('thumb').src) return alert('Wala pang cover.');
+  const a = document.createElement('a'); a.href = $('thumb').src; a.download = 'affiliate-cover.jpg'; a.click();
+};
 </script>
 </body>
 </html>
