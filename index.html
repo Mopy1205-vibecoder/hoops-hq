@@ -393,7 +393,7 @@ async function readMedia(file) {
   try { await Promise.race([ready, sleep(4000).then(() => { throw 0; })]); return el; }
   catch { log('Hindi mabasa ang file, plain cover muna.'); return null; }
 }
-function makeCover(name, badge, el) {async function makeCover(name, badge, el) {
+  async function makeCover(name, badge, el) {
   const c = document.createElement('canvas');
   c.width = 540; c.height = 960;
   const g = c.getContext('2d');
@@ -667,5 +667,6 @@ $('copy').onclick = async () => {
   alert('Caption & Shopee link copied to clipboard!');
 };
 </script>
+<script src="bots.js"></script>
 </body>
 </html>
