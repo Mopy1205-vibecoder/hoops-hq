@@ -467,21 +467,44 @@ $('render').onclick = async () => {
   try {
     const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/render-affiliate.yml/dispatches`, {
       method: 'POST',
-      headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' },
+      headers: {
+        'Authorization': 'Bearer ' + token,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      },
       body: JSON.stringify({ ref: 'main', inputs: { product_name: name, script_text: script } })
     });
-    if (!res.ok) throw new Error(res.status + ' ' + ((await res.json().catch(() => ({}))).message || ''));
-    $('actions').href = `https://github.com/${repo}/actions`; $('actions').hidden = false;
-    alert('Naipadala na sa GitHub. I-check ang Actions kung green bago mag-download.');
-  } catch (e) { alert('GitHub error: ' + e.message); }
-  squads([2], false); $('render').disabled = false;
+    if (res.status === 204) {
+      log('✅ Render started sa GitHub Actions! Hintayin ang MP4 (~1 min).');
+      $('actions').href = 'https://github.com' + repo + '/actions';
+      $('actions').hidden = false;
+      alert('Nagsimula na ang MP4 render sa GitHub! I-click ang "OPEN GITHUB ACTIONS" pagkalipas ng ~1 minuto.');
+    } else {
+      const err = await res.json();
+      log('❌ GitHub Error: ' + (err.message || res.status));
+      alert('GitHub Error: ' + (err.message || res.status));
+    }
+  } catch (e) {
+    log('❌ Network error: ' + e.message);
+  }
+  $('render').disabled = false;
+  setTimeout(() => squads([2], false), 3000);
 };
- 
-$('copy').onclick = () => navigator.clipboard.writeText($('caption').value)
-  .then(() => alert('Copied!'), () => { $('caption').select(); alert('Pindutin ang Ctrl+C para i-copy.'); });
+
 $('dl').onclick = () => {
-  if (!$('thumb').src) return alert('Wala pang cover.');
-  const a = document.createElement('a'); a.href = $('thumb').src; a.download = 'affiliate-cover.jpg'; a.click();
+  if (!$('thumb').src) return alert('Mag-deploy muna para may cover image.');
+  const a = document.createElement('a');
+  a.download = 'affiliate-cover.jpg';
+  a.href = $('thumb').src;
+  a.click();
+};
+
+$('copy').onclick = async () => {
+  const text = $('caption').value;
+  if (!text) return alert('Walang caption na iko-copy.');
+  await navigator.clipboard.writeText(text);
+  log('📋 Caption & Shopee link copied!');
+  alert('Caption & Shopee link copied to clipboard!');
 };
 </script>
 </body>
