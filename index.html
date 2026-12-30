@@ -1,3 +1,6 @@
+
+Index
+ · HTML
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -80,12 +83,12 @@ const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
 const log = m => { $('log').append(document.createElement('br'), '> ' + m); $('log').scrollTop = 1e6; };
-
+ 
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button, section').forEach(e => e.classList.remove('on'));
   b.classList.add('on'); $(b.dataset.t).classList.add('on');
 });
-
+ 
 // Styles
 const defaults = [
   ['Cartoon Origin Story','PAANO NGA BA?! 🤯','Curiosity storytelling'],
@@ -109,7 +112,7 @@ $('addStyle').onclick = () => {
   localStorage.setItem('hoops18Styles', JSON.stringify(styles)); drawStyles();
 };
 drawStyles();
-
+ 
 // Settings
 const fields = ['ghUser','ghToken','geminiKey','hashtags'];
 const saved = load('hoops18Connect', {});
@@ -118,13 +121,13 @@ $('save').onclick = () => {
   localStorage.setItem('hoops18Connect', JSON.stringify(Object.fromEntries(fields.map(f => [f, $(f).value.trim()]))));
   alert('Saved!');
 };
-
+ 
 // Players: name, number, color, squad
 const players = 'LeBron,23,#eab308,0|CP3,3,#64748b,0|Wemby,1,#475569,1|Jokić,15,#1e40af,1|SGA,2,#0284c7,1|Curry,30,#1d4ed8,2|Luka,77,#7e22ce,2|Kyrie,11,#0369a1,2|Ja,12,#334155,2|Tatum,0,#15803d,3|Ant,5,#166534,3|Booker,1,#6d28d9,3|KD,35,#4338ca,4|Klay,31,#0891b2,4|Giannis,34,#14532d,4|Kawhi,2,#57534e,5|Jimmy,22,#991b1b,5|Dame,0,#065f46,5'
   .split('|').map((s, i) => { const [name, num, color, squad] = s.split(','); return { name, num, color, squad: +squad, i, busy: false, x: .72 + (i % 3) * .1, y: .12 + Math.floor(i / 3) * .13 }; });
 // Rooms: label, grid x, grid y, neon color
 const rooms = [['FRONT OFFICE',0,0,'#facc15'],['RESEARCH LAB',4,0,'#22d3ee'],['VIDEO STUDIO',8,0,'#3b82f6'],['COVER STUDIO',0,4,'#f472b6'],['WRITERS ROOM',8,4,'#a855f7'],['QA & DEPLOY',0,8,'#22c55e']];
-
+ 
 // Pixel character
 function sprite(g, p, x, y, s) {
   const r = (dx, dy, w, h, c) => { g.fillStyle = c; g.fillRect(x + dx * s, y + dy * s, w * s, h * s); };
@@ -137,7 +140,7 @@ function sprite(g, p, x, y, s) {
   r(-2,-12,1,1,'#111'); r(1,-12,1,1,'#111');
   g.fillStyle = '#fff'; g.font = `bold ${4 * s}px sans-serif`; g.textAlign = 'center'; g.fillText(p.num, x, y - 4.5 * s);
 }
-
+ 
 function drawRoster() {
   $('roster').replaceChildren(...players.map(p => {
     const d = document.createElement('div'), c = document.createElement('canvas');
@@ -182,7 +185,7 @@ const roam = (p, t) => {
 const lounge = p => [4.8 + (p.i % 6) * 1.2, 8.8 + Math.floor(p.i / 6)];
 players.forEach(p => [p.x, p.y] = lounge(p));
 drawRoster();
-
+ 
 const cv = $('office'), ctx = cv.getContext('2d');
 let last = 0;
 // I-tap ang arena para mag-zoom
@@ -237,7 +240,7 @@ function frame(t) {
   ctx.beginPath(); ctx.moveTo(gx - k, gy - k * 2.6); ctx.lineTo(gx + k, gy - k * 2.6);
   ctx.quadraticCurveTo(gx + k * .8, gy - k, gx, gy - k); ctx.quadraticCurveTo(gx - k * .8, gy - k, gx - k, gy - k * 2.6); ctx.fill();
   ctx.fillRect(gx - k * .15, gy - k * 1.1, k * .3, k * .8); ctx.fillRect(gx - k * .6, gy - k * .35, k * 1.2, k * .35);
-
+ 
   // Gitnang hub: umiikot na singsing at bola
   const busy = players.some(p => p.busy), [cx, cy] = iso(5.8, 5.8);
   [1.9, 1.4, .9].forEach((r, k) => {
@@ -251,7 +254,7 @@ function frame(t) {
   ctx.beginPath(); ctx.arc(cx, by, u * .75, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
   ctx.strokeStyle = '#431407'; ctx.beginPath();
   ctx.moveTo(cx - u * .75, by); ctx.lineTo(cx + u * .75, by); ctx.moveTo(cx, by - u * .75); ctx.lineTo(cx, by + u * .75); ctx.stroke();
-
+ 
   const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
   players.forEach(p => {
     const n = players.filter(q => q.squad === p.squad).indexOf(p), [, rx, ry] = rooms[p.squad];
@@ -265,7 +268,7 @@ function frame(t) {
     p.step = p.walking ? Math.sin(t / 90 + p.i) : 0;
     if (!p.busy && !p.walking && !p.until) p.until = t + 3000 + Math.random() * 6000;
   });
-
+ 
   // Mga gamit at players, iginuguhit mula likod paharap
   const things = [];
   rooms.forEach(([, x, y, c], n) => {
@@ -338,13 +341,13 @@ function frame(t) {
     } else sprite(ctx, p, x, y, size);
   }]));
   things.sort((a, b) => a[0] - b[0]).forEach(o => o[1]());
-
+ 
   rooms.forEach(([label, x, y, c]) => sign(label, x + 1.8, y, 1.2, c));
   sign('TV SPACE', 2.8, 15.8, 2.3, '#60a5fa');
   sign('BILYARAN', 8.6, 16, 1.7, '#4ade80');
   sign('DINING', 14.9, .2, 1.4, '#fbbf24');
   sign('TULUGAN', 14.9, 6.2, 1.4, '#a5b4fc');
-
+ 
   // Name tags: laging nasa ibabaw ng lahat
   const tag = Math.max(8, Math.min(12, u * .36));
   ctx.font = `bold ${tag}px sans-serif`; ctx.textAlign = 'center';
@@ -354,7 +357,7 @@ function frame(t) {
     ctx.fillStyle = p.busy ? '#c2410c' : '#0b0c12cc'; ctx.fillRect(x - tw / 2, top - tag, tw, tag + 3);
     ctx.fillStyle = '#fff'; ctx.fillText(p.name, x, top);
   });
-
+ 
   // Kuwentuhan: dalawang magkalapit na nakahinto
   if (t > nextTalk) {
     nextTalk = t + 6500; talk = null;
@@ -376,7 +379,7 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-
+ 
 // Cover: bagong element bawat run para walang natitirang lumang file
 async function readMedia(file) {
   if (!file) return null;
@@ -410,7 +413,7 @@ function makeCover(name, badge, el) {
   band(820, '#ef4444', 'CLICK LINK SA BABA 👇', 32);
   $('thumb').src = c.toDataURL('image/jpeg', .92);
 }
-
+ 
 async function write(name, link, style) {
   const tags = $('hashtags').value, key = $('geminiKey').value.trim();
   const out = {
@@ -431,7 +434,7 @@ async function write(name, link, style) {
   } catch (e) { log('Gemini error: ' + e.message + ' (template muna)'); }
   return out;
 }
-
+ 
 const showRest = () => { $('rest').textContent = restDay ? '💼 BALIK TRABAHO' : '🛌 REST DAY'; $('start').disabled = restDay; };
 $('rest').onclick = () => { restDay = !restDay; localStorage.setItem('hoopsRest', restDay); players.forEach(p => p.goal = null); showRest(); log(restDay ? 'Rest day ng team.' : 'Balik trabaho na.'); };
 showRest();
@@ -453,7 +456,7 @@ $('start').onclick = async () => {
   squads([0, 1, 2, 3, 4, 5], false);
   $('rest').disabled = false; showRest();
 };
-
+ 
 $('render').onclick = async () => {
   const user = $('ghUser').value.trim(), token = $('ghToken').value.trim();
   const name = $('productName').value.trim(), script = $('script').value.trim();
@@ -473,7 +476,7 @@ $('render').onclick = async () => {
   } catch (e) { alert('GitHub error: ' + e.message); }
   squads([2], false); $('render').disabled = false;
 };
-
+ 
 $('copy').onclick = () => navigator.clipboard.writeText($('caption').value)
   .then(() => alert('Copied!'), () => { $('caption').select(); alert('Pindutin ang Ctrl+C para i-copy.'); });
 $('dl').onclick = () => {
