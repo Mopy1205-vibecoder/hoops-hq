@@ -473,7 +473,7 @@ $('render').onclick = async () => {
     });
     if (res.status === 204) {
       log('✅ Render started sa GitHub Actions! Hintayin ang MP4 (~1 min).');
-      $('actions').href = 'https://github.com' + repo + '/actions';
+      $('actions').href = 'https://github.com/' + repo + '/actions';
       $('actions').hidden = false;
       alert('Nagsimula na ang MP4 render sa GitHub! I-click ang "OPEN GITHUB ACTIONS" pagkalipas ng ~1 minuto.');
     } else {
