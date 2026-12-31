@@ -97,7 +97,7 @@ async function waitForPreview(repo, headers, id) {
   for (let i = 0; i < 120; i++) {
     const res = await fetch(`https://api.github.com/repos/${repo}/contents/final.mp4?ref=preview-${id}`, { headers: { ...headers, Accept: 'application/vnd.github.raw+json' }, cache: 'no-store' }).catch(() => null);
     if (res?.ok) {
-      const video = new Blob([await res.arrayBuffer()], { type: 'video/mp4' });
+      const data = await res.arrayBuffer().catch(() => null); if (!data) { log('Naputol ang download, uulitin...'); await sleep(15000); continue; } const video = new Blob([data], { type: 'video/mp4' });
       $('preview').src = URL.createObjectURL(video);
       saveJob(id, { video, status: 'Hinihintay ang approval' });
       document.querySelector('[data-t=approval]').click();
