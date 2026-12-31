@@ -67,3 +67,14 @@
     return out;
   };
 })();
+// Auto-retry kapag busy ang Gemini
+const realFetch = window.fetch;
+window.fetch = async (url, options) => {
+  let res = await realFetch(url, options);
+  for (let i = 1; i <= 3 && String(url).includes('generativelanguage') && [429, 503].includes(res.status); i++) {
+    log(`⏳ Busy ang Gemini (${res.status}), uulit... ${i}/3`);
+    await new Promise(ok => setTimeout(ok, i * 15000));
+    res = await realFetch(url, options);
+  }
+  return res;
+};
