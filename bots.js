@@ -1,5 +1,6 @@
 // I-load pagkatapos ng main script: <script src="bots.js"></script>
 (() => {
+  if (window.kwentoLoaded) return; window.kwentoLoaded = true;
 // ===== KWENTO BOTS: i-paste bago ang </script> sa app mo =====
 const isFryer = n => /air ?fryer/i.test(n);
 
@@ -646,7 +647,6 @@ $('cSave').onclick = async () => {
   } catch (e) { alert('Hindi na-save: ' + e.message); }
   $('cSave').disabled = false;
 };
-})();
 
 // ===== Music sa app (YouTube o Spotify; pang-app lang, hindi kasama sa video) =====
 document.body.insertAdjacentHTML('beforeend', '<details id="music" style="position:fixed;right:8px;bottom:8px;z-index:9999;background:#14213d;color:#fff;border-radius:12px;padding:8px;width:min(300px,90vw)"><summary>🎵 Music</summary><input id="mLink" placeholder="Paste YouTube o Spotify link" style="width:100%;box-sizing:border-box"><button class="btn" id="mPlay">I-LOAD</button> <a style="color:#ffd23f" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=OPM+2026+playlist">Hanap ng OPM 2026</a><div id="mBox"></div></details>');
@@ -833,3 +833,4 @@ notify = function (text) {
   notifyQuiet(text);
   if (text.startsWith('🎬')) attention('video', 'review ng Critic'); else announce(text);
 };
+})();
