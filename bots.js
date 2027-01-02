@@ -746,7 +746,7 @@ const musicOn = () => localStorage.getItem('hqOfficeOff') !== '1';
 function tone(freq, len, vol, wait = 0) {
   const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + wait;
   o.type = 'triangle'; o.frequency.value = freq;
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+  g.gain.setValueAtTime(Math.min(.4, vol * 3), t); g.gain.exponentialRampToValueAtTime(.001, t + len);
   o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len);
 }
 function playBeat() {
@@ -776,10 +776,16 @@ function notify(text) {
   try { if (window.Notification?.permission === 'granted') new Notification('HOOPS HQ', { body: text }); } catch {}
 }
 // Kailangan ng isang click bago payagan ng browser ang tunog at notification
+document.addEventListener('pointerdown', () => startMusic(), true);
 document.addEventListener('click', () => {
-  startMusic();
   if (window.Notification?.permission === 'default') Notification.requestPermission();
-}, { once: true });
+}, { once: true, capture: true });
+$('music').insertAdjacentHTML('beforeend', '<br><button class="btn" id="testSound">🔊 Test sound</button>');
+$('testSound').onclick = async () => {
+  startMusic(); await ac.resume();
+  [523, 659, 784].forEach((f, i) => tone(f, .6, .1, i * .2));
+  log('🔊 Sound: ' + ac.state);
+};
 const saveQuiet = saveJob;
 saveJob = async function (id, data) {
   if (data.video) notify('🎬 Tapos na ang video! Tingnan sa Approval tab.');
