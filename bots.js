@@ -477,7 +477,7 @@ $('office').onclick = e => {
       nextTalk = t + 6500; talk = null;
       for (const a of players.filter(p => !p.walking).sort(() => Math.random() - .5)) {
         const b = players.find(q => q !== a && !q.walking && q.busy === a.busy && Math.hypot(a.x - q.x, a.y - q.y) < 3);
-        if (b) { const list = a.busy ? workChats : chats; talk = { a, b, lines: list[Math.floor(Math.random() * list.length)], start: t }; break; }
+        if (b) { const list = a.busy ? workChats : chats; talk = { a, b, lines: list[Math.floor(Math.random() * list.length)], start: t }; chatter(talk); break; }
       }
       if (!talk) nextTalk = t + 800;
     }
@@ -546,6 +546,7 @@ researchAndWrite = async function (name, link, style) {
     log('🔍 Researcher: inaalam ang product...');
     const research = await gemini(`I-research ang product na "${name}" (affiliate link: ${link}) para sa Pilipinong mamimili. Itsura, gamit, paano gumagana, problema ng buyer, at 3 ideya ng hook. Hanapin din sa public web kung anong hook, anggulo at format ang ginagamit sa mga video ng kaparehong item; sabihin kung wala kang nahanap at huwag mag-imbento ng views o benta. Markahan ang hindi sigurado. Hanggang 200 salita.`, { tools: [{ google_search: {} }] }, await photoPart());
     localStorage.setItem('kwentoResearch', JSON.stringify(research));
+    attention('Research', 'ang kuwento ng Writer');
     log('✍️ Writer: gumagawa ng kuwento...');
     let story = '';
     squads([0], true);
@@ -795,28 +796,40 @@ saveJob = async function (id, data) {
 
 // ===== Announcer: nagsasalita kung anong trabaho ang tapos na =====
 const voiceOn = () => localStorage.getItem('hqVoiceOff') !== '1';
-function announce(text) {
+function announce(text, pitch = 1) {
   if (!voiceOn() || !window.speechSynthesis) return;
   const u = new SpeechSynthesisUtterance(text.replace(/[^\p{L}\p{N}\s.,!?\/:-]/gu, ''));
   const v = speechSynthesis.getVoices().find(v => /^(fil|tl)\b/i.test(v.lang));
   if (v) u.voice = v;
   u.lang = v?.lang || 'fil-PH';
+  u.pitch = pitch;
   speechSynthesis.speak(u);
 }
 $('music').insertAdjacentHTML('beforeend', '<br><label><input type="checkbox" id="announcer"> Announcer (boses)</label>');
 $('announcer').checked = voiceOn();
 $('announcer').onchange = () => { localStorage.setItem('hqVoiceOff', $('announcer').checked ? '0' : '1'); window.speechSynthesis?.cancel(); announce('Naka-on na ang announcer.'); };
+function attention(done, ongoing) { announce(`Attention! Tapos na ang ${done}. Ongoing ang ${ongoing}.`); }
+// Usapan ng mga bot sa office: binabasa nang malakas, magkaibang tono ang dalawang nag-uusap
+function chatter(talk) {
+  if (!voiceOn() || !window.speechSynthesis || speechSynthesis.speaking || speechSynthesis.pending || !$('preview').paused) return;
+  talk.lines.slice(0, 2).forEach((line, i) => announce(line, i ? 1.35 : .8));
+}
 const sayQuiet = say;
 say = function (who, text) {
   sayQuiet(who, text);
-  if (who === 'Writer') announce('Tapos na ang research at kuwento. Director naman.');
-  if (who === 'Critic') announce('Tapos na ang Critic. ' + (text.match(/Rate: [\d.]+\/10/)?.[0] || ''));
+  if (who === 'Writer') attention('kuwento', 'script at mga eksena ng Director');
+  if (who === 'Critic') announce('Attention! Tapos na ang Critic. ' + (text.match(/Rate: [\d.]+\/10/)?.[0] || ''));
 };
 const writeQuiet = researchAndWrite;
 researchAndWrite = async function (name, link, style) {
+  announce(`Attention! Nag-deploy na para sa ${name}. Ongoing ang research.`);
   const result = await writeQuiet(name, link, style);
-  announce(store('kwentoDirector', {}).scenes?.length === 9 ? 'Tapos na ang script at mga eksena.' : 'Pumalya ang Gemini. Template lang ang nagawa, huwag munang i-render.');
+  if (store('kwentoDirector', {}).scenes?.length !== 9) announce('Attention! Pumalya ang Gemini. Template lang ang nagawa, huwag munang i-render.');
+  else attention('script at mga eksena', $('autoRender').checked ? 'render ng video' : 'paghihintay sa pindot mo ng Render');
   return result;
 };
 const notifyQuiet = notify;
-notify = function (text) { notifyQuiet(text); announce(text); };
+notify = function (text) {
+  notifyQuiet(text);
+  if (text.startsWith('🎬')) attention('video', 'review ng Critic'); else announce(text);
+};
