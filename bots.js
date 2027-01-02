@@ -97,7 +97,7 @@ async function waitForPreview(repo, headers, id) {
   for (let i = 0; i < 120; i++) {
     const res = await fetch(`https://api.github.com/repos/${repo}/contents/final.mp4?ref=preview-${id}`, { headers: { ...headers, Accept: 'application/vnd.github.raw+json' }, cache: 'no-store' }).catch(() => null);
     if (res?.ok) {
-      const data = await res.arrayBuffer().catch(() => null); if (!data) { log('Naputol ang download, uulitin...'); await sleep(15000); continue; } const video = new Blob([data], { type: 'video/mp4' });
+      const video = new Blob([await res.arrayBuffer()], { type: 'video/mp4' });
       $('preview').src = URL.createObjectURL(video);
       saveJob(id, { video, status: 'Hinihintay ang approval' });
       document.querySelector('[data-t=approval]').click();
@@ -141,6 +141,7 @@ $('approve').onclick = () => {
 const render = $('render').onclick;
 $('render').onclick = () => {
   const lines = $('script').value.split('\n').filter(l => l.trim()), cap = $('caption').value, issues = [];
+  if (!isFryer($('productName').value) && !store('kwentoDirector', {}).model?.length) issues.push('Wala pang 3D design ang product. Pindutin ulit ang Deploy.');
   if (lines.length !== 9) issues.push(`${lines.length} linya ang script, dapat 9.`);
   lines.forEach((l, i) => {
     if (l.split('|').pop().trim().split(/\s+/).length > 22) issues.push(`Linya ${i + 1}: masyadong mahaba.`);
@@ -492,7 +493,7 @@ $('office').onclick = e => {
 const store = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
 const mergedBrain = () => {
   const d = store('kwentoDirector', {}), sample = store('kwentoBrain', {});
-  return { ...d, ...sample, model: d.model, problem: d.problem, usePhoto: !!$('media').files[0]?.type.startsWith('image/') };
+  return { ...d, ...sample, model: d.model, problem: d.problem, usePhoto: false, tools: d.tools, set: d.set, cast: store('kwentoCast', {}) };
 };
 
 async function photoPart() {
@@ -500,6 +501,9 @@ async function photoPart() {
   return f?.type.startsWith('image/') && f.size < 14e6 ? [{ inline_data: { mime_type: f.type, data: await base64(f) } }] : [];
 }
 async function gemini(prompt, extra = {}, media = []) {
+  const { main, sub } = store('kwentoCast', {});
+  if (main) prompt = prompt.replaceAll('Jun', main.name) + `\nMain character (${main.name}): ${main.about}`;
+  if (sub) prompt += `\nSub character (${sub.name}): ${sub.about}. Isama siya sa kuwento (makikita sa eksena 2, 3, 7, 9).`;
   const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent', {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': $('geminiKey').value.trim() },
     body: JSON.stringify({ contents: [{ parts: [...media, { text: prompt }] }], ...extra })
@@ -521,7 +525,8 @@ function drawChat() {
 }
 drawChat();
 
-const rules = `Sagot ay JSON lang: {"reply":"maikling sagot sa Taglish","script":"EKSAKTONG 9 na linya na 'SIGNBOARD | narration' (8-18 salita), pinaghiwalay ng \\n","caption":"hook at 5 hashtags","questions":["hanggang 2 tanong kung may kulang"],"brain":{"model":[hanggang 20 bahagi ng 3D na hitsura ng product: {"shape":"box|cylinder|sphere|cone|torus","size":[x,y,z],"pos":[x,y,z],"rot":[x,y,z],"color":"#rrggbb"}; lapad hanggang 1.6, y mula 0 hanggang 2, cylinder size=[diameter,height]],"problem":[hanggang 10 bahagi na nagpapakita ng problema bago ang product, parehong format],"zoom":0-1,"shake":0-1,"bounce":0-1,"words":1-4,"camera":{"hook":"in|out|orbit|still"}}}
+const rules = `Sagot ay JSON lang: {"reply":"maikling sagot sa Taglish","script":"EKSAKTONG 9 na linya na 'SIGNBOARD | narration' (8-18 salita), pinaghiwalay ng \\n","caption":"hook at 5 hashtags","questions":["hanggang 2 tanong kung may kulang"],"brain":{"set":"desk kung keyboard, gadget o computer ang product; kung hindi, iwanang blangko","tools":[kung maraming piraso ang product, hanggang 4: {"name":"...","parts":[mga bahagi, parehong format ng model, lapad hanggang 0.4, taas hanggang 1.2, nakapatong sa y=0]}],"model":[hanggang 20 bahagi ng 3D na hitsura ng product: {"shape":"box|cylinder|sphere|cone|torus","size":[x,y,z],"pos":[x,y,z],"rot":[x,y,z],"color":"#rrggbb"}; lapad hanggang 1.6, y mula 0 hanggang 2, cylinder size=[diameter,height]],"problem":[hanggang 10 bahagi na nagpapakita ng problema bago ang product, parehong format],"zoom":0-1,"shake":0-1,"bounce":0-1,"words":1-4,"camera":{"hook":"in|out|orbit|still"}}}
+Formula: ang hook ay isang nakakagulat pero totoong linya; palaki nang palaki ang problema; may deadpan na pares na 'Buti na lang... Kaso...'; ipaliwanag ang product gamit ang pang-araw-araw na paghahambing; tapusin sa callback sa hook. Huwag sabihin ang nakikita na sa screen.
 Eksena: 1 hook na nakakapigil ng scroll, 2 problema, 3 paglala, 4 ideya, 5 product, 6 paano gumagana, 7 ginhawa, 8 nakakatawang eksena ng pusa, 9 link sa baba. Bida si Jun. Sa air fryer, fixed ang visuals: pagpiprito ng manok, tilamsik, makunat na tira, x-ray ng fryer. Huwag mag-imbento ng presyo, sale, rating o specs na wala sa research.`;
 
 function apply(out) {
@@ -537,10 +542,10 @@ researchAndWrite = async function (name, link, style) {
   try {
     if (store('kwentoProduct', '') !== name) { localStorage.removeItem('kwentoDirector'); localStorage.removeItem('kwentoChat'); talkLog = []; drawChat(); localStorage.setItem('kwentoProduct', JSON.stringify(name)); }
     log('🔍 Researcher: inaalam ang product...');
-    const research = await gemini(`I-research ang product na "${name}" (affiliate link: ${link}) para sa Pilipinong mamimili. Itsura, gamit, paano gumagana, problema ng buyer, at 3 ideya ng hook. Markahan ang hindi sigurado. Hanggang 200 salita.`, { tools: [{ google_search: {} }] }, await photoPart());
+    const research = await gemini(`I-research ang product na "${name}" (affiliate link: ${link}) para sa Pilipinong mamimili. Itsura, gamit, paano gumagana, problema ng buyer, at 3 ideya ng hook. Hanapin din sa public web kung anong hook, anggulo at format ang ginagamit sa mga video ng kaparehong item; sabihin kung wala kang nahanap at huwag mag-imbento ng views o benta. Markahan ang hindi sigurado. Hanggang 200 salita.`, { tools: [{ google_search: {} }] }, await photoPart());
     localStorage.setItem('kwentoResearch', JSON.stringify(research));
     log('🎬 Director: script at animation...');
-    const out = json(await gemini(`${rules}\nProduct: ${name}\nMode: ${$('mode').value}\nStyle: ${style.tone}\nResearch: ${research}\nUsapan: ${talkLog.map(m => m.who + ': ' + m.text).join(' / ')}\nKung may kalakip na photo, iyon ang totoong itsura ng product; gayahin ang hugis at kulay.`, { generationConfig: { responseMimeType: 'application/json' } }, await photoPart()));
+    const out = json(await gemini(`${rules}\nProduct: ${name}\nMode: ${$('mode').value}\nStyle: ${style.tone}\nResearch: ${research}\nUsapan: ${talkLog.map(m => m.who + ': ' + m.text).join(' / ')}\nKung may kalakip na photo, suriin ang bawat pirasong nakikita (hugis, kulay, proporsyon, detalye) at idisenyo ulit sa cartoon 3D gamit ang mga hugis. Huwag isama ang mga salita o background ng photo. Laging punan ang model at problem; ang problem ay mga bagay mula mismo sa kuwento, hindi mga kahon.`, { generationConfig: { responseMimeType: 'application/json' } }, await photoPart()));
     if (String(out.script || '').split('\n').filter(l => l.trim()).length !== 9) throw new Error('hindi 9 na linya ang script');
     apply(out);
     return { duration: '45-60 seconds', reason: 'Base sa research; i-check ang facts bago i-render.', script: out.script, caption: captionWith(out.caption || name, link) };
@@ -601,5 +606,31 @@ $('start').onclick = async () => {
     else localStorage.removeItem('kwentoBrain');
   }
   return deployStyle();
+};
+
+// ===== Character library =====
+$('styles').insertAdjacentHTML('afterbegin', '<label>🎭 Mga Karakter (permanente hanggang burahin)</label><input id="cName" placeholder="Pangalan"><select id="cRole"><option value="main">Main character</option><option value="sub">Sub character</option></select><textarea id="cAbout" placeholder="Itsura at ugali: buhok, damit, salamin, edad, personality"></textarea><input id="cPic" type="file" accept="image/*"><button class="btn" id="cSave">💾 I-SAVE ANG KARAKTER</button><div id="cList"></div><hr>');
+function drawCast() {
+  $('cList').replaceChildren(...Object.entries(store('kwentoCast', {})).map(([role, c]) => {
+    const d = Object.assign(document.createElement('div'), { className: 'style', textContent: (role === 'main' ? '⭐ ' : '👥 ') + c.name + ' — ' + c.about });
+    const x = Object.assign(document.createElement('button'), { className: 'btn', textContent: '🗑 Burahin' });
+    x.onclick = () => { const all = store('kwentoCast', {}); delete all[role]; localStorage.setItem('kwentoCast', JSON.stringify(all)); drawCast(); };
+    d.append(x); return d;
+  }));
+}
+drawCast();
+$('cSave').onclick = async () => {
+  const name = $('cName').value.trim(), about = $('cAbout').value.trim(), pic = $('cPic').files[0];
+  if (!name || (!about && !pic)) return alert('Maglagay ng pangalan, at description o picture.');
+  if (!$('geminiKey').value.trim()) return alert('Kailangan ng Gemini API key.');
+  $('cSave').disabled = true;
+  try {
+    const media = pic ? [{ inline_data: { mime_type: pic.type, data: await base64(pic) } }] : [];
+    const role = $('cRole').value;
+    const look = json(await gemini(`Gawing cartoon character spec. Description: ${about || 'tingnan ang picture'}. JSON lang: {"about":"maikling itsura at ugali","shirt":"#rrggbb","hair":"#rrggbb","skin":"#rrggbb","hairStyle":"short|long|bun|bald","glasses":true|false,"apron":true|false,"size":0.65-1.1 (bata ay maliit)}`, { generationConfig: { responseMimeType: 'application/json' } }, media));
+    localStorage.setItem('kwentoCast', JSON.stringify({ ...store('kwentoCast', {}), [role]: { ...look, name, about: about || look.about } }));
+    drawCast(); log('🎭 Na-save si ' + name + '.');
+  } catch (e) { alert('Hindi na-save: ' + e.message); }
+  $('cSave').disabled = false;
 };
 })();
