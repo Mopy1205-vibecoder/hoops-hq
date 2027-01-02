@@ -142,6 +142,7 @@ const render = $('render').onclick;
 $('render').onclick = () => {
   const lines = $('script').value.split('\n').filter(l => l.trim()), cap = $('caption').value, issues = [];
   if (!isFryer($('productName').value) && !store('kwentoDirector', {}).model?.length) issues.push('Wala pang 3D design ang product. Pindutin ulit ang Deploy.');
+  if (store('kwentoDirector', {}).scenes?.length !== 9) issues.push('Walang sariling eksena para sa item na ito. Pindutin ulit ang Deploy.');
   if (lines.length !== 9) issues.push(`${lines.length} linya ang script, dapat 9.`);
   lines.forEach((l, i) => {
     if (l.split('|').pop().trim().split(/\s+/).length > 22) issues.push(`Linya ${i + 1}: masyadong mahaba.`);
@@ -525,9 +526,9 @@ function drawChat() {
 }
 drawChat();
 
-const rules = `Sagot ay JSON lang: {"reply":"maikling sagot sa Taglish","script":"EKSAKTONG 9 na linya na 'SIGNBOARD | narration' (8-18 salita), pinaghiwalay ng \\n","caption":"hook at 5 hashtags","questions":["hanggang 2 tanong kung may kulang"],"brain":{"set":"desk kung keyboard, gadget o computer ang product; kung hindi, iwanang blangko","tools":[kung maraming piraso ang product, hanggang 4: {"name":"...","parts":[mga bahagi, parehong format ng model, lapad hanggang 0.4, taas hanggang 1.2, nakapatong sa y=0]}],"model":[hanggang 20 bahagi ng 3D na hitsura ng product: {"shape":"box|cylinder|sphere|cone|torus","size":[x,y,z],"pos":[x,y,z],"rot":[x,y,z],"color":"#rrggbb"}; lapad hanggang 1.6, y mula 0 hanggang 2, cylinder size=[diameter,height]],"problem":[hanggang 10 bahagi na nagpapakita ng problema bago ang product, parehong format],"zoom":0-1,"shake":0-1,"bounce":0-1,"words":1-4,"camera":{"hook":"in|out|orbit|still"}}}
+const rules = `Sagot ay JSON lang: {"reply":"maikling sagot sa Taglish","script":"EKSAKTONG 9 na linya na 'SIGNBOARD | narration' (8-18 salita), pinaghiwalay ng \\n","caption":"hook at 5 hashtags","questions":["hanggang 2 tanong kung may kulang"],"brain":{"scenes":[EKSAKTONG 9, isa bawat linya: {"see":"maikling Taglish: ano ang makikita at galaw","bg":"#rrggbb","floor":"#rrggbb","shot":"close|mid|wide|top","mood":"happy|angry|sad|wow","act":"wala|idle|point|panic|cheer|walk|reach","sub":true o false,"props":[hanggang 4: {"anim":"still|shake|bounce|spin|drop|fly|pop|slide","x":-1.2 hanggang 1.2,"z":-1 hanggang 1.5,"product":true kung ang product mismo,"parts":[hanggang 12 bahagi, parehong format ng model]}]}],"set":"desk kung keyboard, gadget o computer ang product; kung hindi, iwanang blangko","tools":[kung maraming piraso ang product, hanggang 4: {"name":"...","parts":[mga bahagi, parehong format ng model, lapad hanggang 0.4, taas hanggang 1.2, nakapatong sa y=0]}],"model":[hanggang 20 bahagi ng 3D na hitsura ng product: {"shape":"box|cylinder|sphere|cone|torus","size":[x,y,z],"pos":[x,y,z],"rot":[x,y,z],"color":"#rrggbb"}; lapad hanggang 1.6, y mula 0 hanggang 2, cylinder size=[diameter,height]],"problem":[hanggang 10 bahagi na nagpapakita ng problema bago ang product, parehong format],"zoom":0-1,"shake":0-1,"bounce":0-1,"words":1-4,"camera":{"hook":"in|out|orbit|still"}}}
 Formula: ang hook ay isang nakakagulat pero totoong linya; palaki nang palaki ang problema; may deadpan na pares na 'Buti na lang... Kaso...'; ipaliwanag ang product gamit ang pang-araw-araw na paghahambing; tapusin sa callback sa hook. Huwag sabihin ang nakikita na sa screen.
-Eksena: 1 hook na nakakapigil ng scroll, 2 problema, 3 paglala, 4 ideya, 5 product, 6 paano gumagana, 7 ginhawa, 8 nakakatawang eksena ng pusa, 9 link sa baba. Bida si Jun. Sa air fryer, fixed ang visuals: pagpiprito ng manok, tilamsik, makunat na tira, x-ray ng fryer. Huwag mag-imbento ng presyo, sale, rating o specs na wala sa research.`;
+\nMUNA, suriin ang item: sino ang gagamit, saan, anong eksaktong inis niya, at paano talaga gumagana. Saka mag-isip ng kuwentong PARA LANG sa item na ito; huwag gumamit ng kusina, keyboard, pusa o air fryer kung walang kinalaman. Takbo: tactile na close-up hook, 1-2 palpak na subok, sikreto o mekanismo na nakikita, lipat ng lugar ayon sa kuwento, at ang buong product ay sa huli lang lumabas. Bawat linya ay dapat literal na nakikita: ang bagay at ang galaw nito sa brain.scenes. Ang act na wala ay close-up ng bagay na walang tao. Huwag mag-imbento ng presyo, sale, rating o specs na wala sa research.`;
 
 function apply(out) {
   if (out.brain) localStorage.setItem('kwentoDirector', JSON.stringify({ ...store('kwentoDirector', {}), ...out.brain }));
@@ -547,7 +548,9 @@ researchAndWrite = async function (name, link, style) {
     log('🎬 Director: script at animation...');
     const out = json(await gemini(`${rules}\nProduct: ${name}\nMode: ${$('mode').value}\nStyle: ${style.tone}\nResearch: ${research}\nUsapan: ${talkLog.map(m => m.who + ': ' + m.text).join(' / ')}\nKung may kalakip na photo, suriin ang bawat pirasong nakikita (hugis, kulay, proporsyon, detalye) at idisenyo ulit sa cartoon 3D gamit ang mga hugis. Huwag isama ang mga salita o background ng photo. Laging punan ang model at problem; ang problem ay mga bagay mula mismo sa kuwento, hindi mga kahon.`, { generationConfig: { responseMimeType: 'application/json' } }, await photoPart()));
     if (String(out.script || '').split('\n').filter(l => l.trim()).length !== 9) throw new Error('hindi 9 na linya ang script');
+    if (out.brain?.scenes?.length !== 9) throw new Error('kulang ang 9 na eksena');
     apply(out);
+    (out.brain?.scenes || []).forEach((s, i) => say('Director', `Eksena ${i + 1}: ${s.see}`));
     return { duration: '45-60 seconds', reason: 'Base sa research; i-check ang facts bago i-render.', script: out.script, caption: captionWith(out.caption || name, link) };
   } catch (e) { log('Director fallback: ' + e.message); return oldWriter(name, link, style); }
 };
@@ -558,7 +561,7 @@ $('send').onclick = async () => {
   if (!$('geminiKey').value.trim()) return alert('Kailangan ng Gemini API key sa Connect tab.');
   say('Ikaw', text); $('msg').value = ''; $('send').disabled = true;
   try {
-    const out = json(await gemini(`${rules}\nKung hindi kailangang baguhin ang script, caption o brain, huwag isama.\nProduct: ${$('productName').value}\nResearch: ${store('kwentoResearch', '')}\nKasalukuyang script:\n${$('script').value}\nUsapan: ${talkLog.map(m => m.who + ': ' + m.text).join(' / ')}`, { generationConfig: { responseMimeType: 'application/json' } }));
+    const out = json(await gemini(`${rules}\nKung hindi kailangang baguhin ang script, caption o brain, huwag isama. Kapag binago ang script, isama ulit ang buong brain.scenes.\nKasalukuyang scenes: ${JSON.stringify(store('kwentoDirector', {}).scenes || [])}\nProduct: ${$('productName').value}\nResearch: ${store('kwentoResearch', '')}\nKasalukuyang script:\n${$('script').value}\nUsapan: ${talkLog.map(m => m.who + ': ' + m.text).join(' / ')}`, { generationConfig: { responseMimeType: 'application/json' } }));
     if (out.script) $('script').value = out.script;
     if (out.caption) $('caption').value = captionWith(out.caption, $('link').value.trim());
     apply(out);
@@ -634,3 +637,24 @@ $('cSave').onclick = async () => {
   $('cSave').disabled = false;
 };
 })();
+
+// ===== Music sa app (YouTube o Spotify; pang-app lang, hindi kasama sa video) =====
+document.body.insertAdjacentHTML('beforeend', '<details id="music" style="position:fixed;right:8px;bottom:8px;z-index:9999;background:#14213d;color:#fff;border-radius:12px;padding:8px;width:min(300px,90vw)"><summary>🎵 Music</summary><input id="mLink" placeholder="Paste YouTube o Spotify link" style="width:100%;box-sizing:border-box"><button class="btn" id="mPlay">I-LOAD</button> <a style="color:#ffd23f" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=OPM+2026+playlist">Hanap ng OPM 2026</a><div id="mBox"></div></details>');
+function embedURL(link) {
+  const sp = link.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|playlist|album)\/(\w+)/);
+  if (sp) return `https://open.spotify.com/embed/${sp[1]}/${sp[2]}`;
+  if (!/youtu\.?be/.test(link)) return '';
+  const list = link.match(/[?&]list=([\w-]+)/), vid = link.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/);
+  return list ? `https://www.youtube.com/embed/videoseries?list=${list[1]}` : vid ? `https://www.youtube.com/embed/${vid[1]}` : '';
+}
+function loadMusic(link) {
+  const src = embedURL(link);
+  if (src) document.getElementById('mBox').innerHTML = `<iframe src="${src}" width="100%" height="160" frameborder="0" allow="autoplay; encrypted-media"></iframe>`;
+  return src;
+}
+document.getElementById('mPlay').onclick = () => {
+  const link = document.getElementById('mLink').value.trim();
+  if (!loadMusic(link)) return alert('YouTube o Spotify link lang.');
+  localStorage.setItem('hqMusic', link);
+};
+loadMusic(localStorage.getItem('hqMusic') || '');
