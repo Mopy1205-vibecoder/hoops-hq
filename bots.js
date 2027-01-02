@@ -687,3 +687,55 @@ $('render').onclick = async () => {
   list[n] = { name, recap: store('kwentoDirector', {}).recap || name };
   localStorage.setItem('hqSeries', JSON.stringify(list));
 };
+
+// ===== Auto-render: pagkatapos ng Deploy, diretso MP4; ang pag-post ay kailangan pa rin ng approve =====
+$('log').insertAdjacentHTML('beforebegin', '<label><input type="checkbox" id="autoRender"> ⚡ Auto-render pagkatapos ng Deploy</label>');
+$('autoRender').checked = localStorage.getItem('hqAutoOff') !== '1';
+$('autoRender').onchange = () => localStorage.setItem('hqAutoOff', $('autoRender').checked ? '0' : '1');
+const writeThenRender = researchAndWrite;
+researchAndWrite = async function (name, link, style) {
+  const result = await writeThenRender(name, link, style);
+  if (!$('autoRender').checked) return result;
+  if (store('kwentoDirector', {}).scenes?.length !== 9) { log('⏸️ Hindi nag-auto render: walang sariling eksena (pumalya o walang Gemini).'); return result; }
+  let tries = 0;
+  const timer = setInterval(() => {
+    if ($('script').value.trim() === result.script.trim()) { clearInterval(timer); log('⚡ Auto-render...'); $('render').onclick(); }
+    else if (++tries > 120) { clearInterval(timer); log('⏸️ Hindi nag-auto render. Pindutin ang Render.'); }
+  }, 500);
+  return result;
+};
+
+// ===== Critic: pinapanood ang MP4, nagbibigay ng rate, nagpapabago kapag mababa (hanggang 2 ulit) =====
+const PASA = 7, MAX_ULIT = 2;
+let redo = { name: '', n: 0 };
+const startOver = researchAndWrite;
+researchAndWrite = async function (name, link, style) { redo = { name, n: 0 }; return startOver(name, link, style); };
+async function critique(video) {
+  const name = $('productName').value.trim();
+  if (!$('geminiKey').value.trim()) return;
+  if (video.size > 14e6) return log('🧐 Critic: masyadong malaki ang video, ikaw na muna ang manood.');
+  if (redo.name !== name) redo = { name, n: 0 };
+  $('approve').disabled = true;
+  try {
+    log('🧐 Critic: pinapanood ang video...');
+    const r = json(await gemini(`Ikaw ay mahigpit na kritiko ng maikling video. Panoorin at pakinggan. Item: ${name}. I-score 1-10: hook sa unang 2 segundo, kuwentong hindi parang patalastas, tugma ba ang nakikita sa sinasabi, "wow" sandali ng item, at linaw ng drawing at text. Huwag maging mabait. JSON lang: {"score":1-10,"notes":["hanggang 3 konkretong problema na may numero ng eksena"],"fix":"ano ang dapat baguhin sa script at eksena"}`, { generationConfig: { responseMimeType: 'application/json' } }, [{ inline_data: { mime_type: 'video/mp4', data: await base64(video) } }]));
+    const score = Number(r.score);
+    if (!Number.isFinite(score)) throw new Error('walang score');
+    say('Critic', `Rate: ${score}/10. ${(r.notes || []).join(' ')}`);
+    if (score >= PASA) return log('✅ Critic: pasado. Panoorin mo at i-approve.');
+    if (redo.n >= MAX_ULIT) return log('⚠️ Critic: mababa pa rin pagkatapos ng ' + MAX_ULIT + ' ulit. Ikaw na ang magpasya.');
+    redo.n++;
+    log(`🔁 Mababa ang rate. Pinapabago (ulit ${redo.n}/${MAX_ULIT})...`);
+    const out = json(await gemini(`${rules}\nAyusin ayon sa Critic. Ibalik ang buong script at brain (kasama ang model, problem at 9 na scenes).\nProduct: ${name}\nResearch: ${store('kwentoResearch', '')}\nKasalukuyang script:\n${$('script').value}\nKasalukuyang brain: ${JSON.stringify(store('kwentoDirector', {}))}\nPuna: ${(r.notes || []).join(' ')} ${r.fix || ''}`, { generationConfig: { responseMimeType: 'application/json' } }));
+    if (String(out.script || '').split('\n').filter(l => l.trim()).length !== 9 || out.brain?.scenes?.length !== 9) throw new Error('kulang ang binagong script o eksena');
+    $('script').value = out.script;
+    apply(out);
+    await $('render').onclick();
+  } catch (e) { log('Critic error: ' + e.message); }
+  finally { if (window.jobId === localStorage.getItem('hqShown')) $('approve').disabled = false; }
+}
+const saveOnly = saveJob;
+saveJob = async function (id, data) {
+  await saveOnly(id, data);
+  if (data.video) { localStorage.setItem('hqShown', id); critique(data.video); }
+};
