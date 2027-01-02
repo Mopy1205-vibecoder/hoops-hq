@@ -494,7 +494,7 @@ $('office').onclick = e => {
 const store = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
 const mergedBrain = () => {
   const d = store('kwentoDirector', {}), sample = store('kwentoBrain', {});
-  return { ...d, ...sample, model: d.model, problem: d.problem, usePhoto: false, tools: d.tools, set: d.set, cast: store('kwentoCast', {}) };
+  return { ...d, ...sample, model: d.model, problem: d.problem, usePhoto: false, tools: d.tools, set: d.set, episode: seriesOn() ? epNo() : 0, cast: store('kwentoCast', {}) };
 };
 
 async function photoPart() {
@@ -505,6 +505,7 @@ async function gemini(prompt, extra = {}, media = []) {
   const { main, sub } = store('kwentoCast', {});
   if (main) prompt = prompt.replaceAll('Jun', main.name) + `\nMain character (${main.name}): ${main.about}`;
   if (sub) prompt += `\nSub character (${sub.name}): ${sub.about}. Isama siya sa kuwento (makikita sa eksena 2, 3, 7, 9).`;
+  if (prompt.startsWith(rules) && seriesOn()) prompt += `\nSERYE ito, Episode ${epNo()}. Parehong bida at mundo. Mga nakaraang episode: ${store('hqSeries', []).filter(e => e.name !== $('productName').value.trim()).slice(-5).map(e => e.recap).join(' / ') || 'wala pa'}. Ituloy ang kuwento pero maiintindihan pa rin ng bagong manonood. Idagdag sa brain ang "recap": 1 maikling pangungusap ng nangyari sa episode na ito.`;
   const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent', {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': $('geminiKey').value.trim() },
     body: JSON.stringify({ contents: [{ parts: [...media, { text: prompt }] }], ...extra })
@@ -528,7 +529,7 @@ drawChat();
 
 const rules = `Sagot ay JSON lang: {"reply":"maikling sagot sa Taglish","script":"EKSAKTONG 9 na linya na 'SIGNBOARD | narration' (8-18 salita), pinaghiwalay ng \\n","caption":"hook at 5 hashtags","questions":["hanggang 2 tanong kung may kulang"],"brain":{"scenes":[EKSAKTONG 9, isa bawat linya: {"see":"maikling Taglish: ano ang makikita at galaw","bg":"#rrggbb","floor":"#rrggbb","shot":"close|mid|wide|top","mood":"happy|angry|sad|wow","act":"wala|idle|point|panic|cheer|walk|reach","sub":true o false,"props":[hanggang 4: {"anim":"still|shake|bounce|spin|drop|fly|pop|slide","x":-1.2 hanggang 1.2,"z":-1 hanggang 1.5,"product":true kung ang product mismo,"parts":[hanggang 12 bahagi, parehong format ng model]}]}],"set":"desk kung keyboard, gadget o computer ang product; kung hindi, iwanang blangko","tools":[kung maraming piraso ang product, hanggang 4: {"name":"...","parts":[mga bahagi, parehong format ng model, lapad hanggang 0.4, taas hanggang 1.2, nakapatong sa y=0]}],"model":[hanggang 20 bahagi ng 3D na hitsura ng product: {"shape":"box|cylinder|sphere|cone|torus","size":[x,y,z],"pos":[x,y,z],"rot":[x,y,z],"color":"#rrggbb"}; lapad hanggang 1.6, y mula 0 hanggang 2, cylinder size=[diameter,height]],"problem":[hanggang 10 bahagi na nagpapakita ng problema bago ang product, parehong format],"zoom":0-1,"shake":0-1,"bounce":0-1,"words":1-4,"camera":{"hook":"in|out|orbit|still"}}}
 Formula: ang hook ay isang nakakagulat pero totoong linya; palaki nang palaki ang problema; may deadpan na pares na 'Buti na lang... Kaso...'; ipaliwanag ang product gamit ang pang-araw-araw na paghahambing; tapusin sa callback sa hook. Huwag sabihin ang nakikita na sa screen.
-\nMUNA, suriin ang item: sino ang gagamit, saan, anong eksaktong inis niya, at paano talaga gumagana. Saka mag-isip ng kuwentong PARA LANG sa item na ito; huwag gumamit ng kusina, keyboard, pusa o air fryer kung walang kinalaman. Takbo: tactile na close-up hook, 1-2 palpak na subok, sikreto o mekanismo na nakikita, lipat ng lugar ayon sa kuwento, at ang buong product ay sa huli lang lumabas. Bawat linya ay dapat literal na nakikita: ang bagay at ang galaw nito sa brain.scenes. Ang act na wala ay close-up ng bagay na walang tao. Huwag mag-imbento ng presyo, sale, rating o specs na wala sa research.`;
+\nMUNA, suriin ang item: sino ang gagamit, saan, anong eksaktong inis niya, at paano talaga gumagana. Saka mag-isip ng kuwentong PARA LANG sa item na ito; huwag gumamit ng kusina, keyboard, pusa o air fryer kung walang kinalaman. Takbo: tactile na close-up hook, 1-2 palpak na subok, sikreto o mekanismo na nakikita, lipat ng lugar ayon sa kuwento, at ang buong product ay unang lalabas sa eksena 5 o 6 bilang "wow" na sandali: ipakita ang isang totoong kayang gawin nito, close-up at may galaw. Ito ang masusunod kahit iba ang nakasulat sa taas. Parang maikling palabas, hindi patalastas: may gusto ang bida, may hadlang, may nakakagulat na liko, at tuloy ang kuwento pagkatapos ng item. Bawal ang "bili na", "order na", presyo o link sa narration; sa caption lang ang link. Ang eksena 9 ay bitin na magpapaabang sa susunod. Bawat linya ay dapat literal na nakikita: ang bagay at ang galaw nito sa brain.scenes. Ang act na wala ay close-up ng bagay na walang tao. Huwag mag-imbento ng presyo, sale, rating o specs na wala sa research.`;
 
 function apply(out) {
   if (out.brain) localStorage.setItem('kwentoDirector', JSON.stringify({ ...store('kwentoDirector', {}), ...out.brain }));
@@ -658,3 +659,23 @@ document.getElementById('mPlay').onclick = () => {
   localStorage.setItem('hqMusic', link);
 };
 loadMusic(localStorage.getItem('hqMusic') || '');
+
+// ===== Serye: episode number at recap =====
+function seriesOn() { return localStorage.getItem('hqSeriesOff') !== '1'; }
+function epNo() {
+  const list = store('hqSeries', []), i = list.findIndex(e => e.name === $('productName').value.trim());
+  return i < 0 ? list.length + 1 : i + 1;
+}
+$('log').insertAdjacentHTML('beforebegin', '<label><input type="checkbox" id="series"> 📺 Serye (may episode)</label> <button class="btn" id="newSeries">BAGONG SERYE</button>');
+$('series').checked = seriesOn();
+$('series').onchange = () => localStorage.setItem('hqSeriesOff', $('series').checked ? '0' : '1');
+$('newSeries').onclick = () => { if (confirm('Simulan ulit sa Episode 1?')) localStorage.removeItem('hqSeries'); };
+const renderEpisode = $('render').onclick;
+$('render').onclick = async () => {
+  const before = window.jobId;
+  await renderEpisode();
+  if (!seriesOn() || window.jobId === before) return;
+  const name = $('productName').value.trim(), list = store('hqSeries', []), n = epNo() - 1;
+  list[n] = { name, recap: store('kwentoDirector', {}).recap || name };
+  localStorage.setItem('hqSeries', JSON.stringify(list));
+};
