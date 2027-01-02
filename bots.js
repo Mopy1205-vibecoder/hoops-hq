@@ -739,3 +739,78 @@ saveJob = async function (id, data) {
   await saveOnly(id, data);
   if (data.video) { localStorage.setItem('hqShown', id); critique(data.video); }
 };
+
+// ===== Office music (gawa ng code, walang copyright) =====
+let ac, beatNo = 0, beatTimer;
+const musicOn = () => localStorage.getItem('hqOfficeOff') !== '1';
+function tone(freq, len, vol, wait = 0) {
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + wait;
+  o.type = 'triangle'; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len);
+}
+function playBeat() {
+  if (!musicOn() || ac.state !== 'running' || !$('preview').paused) return;
+  const chords = [[48,52,55],[45,48,52],[41,45,48],[43,47,50]], c = chords[Math.floor(beatNo / 4) % 4];
+  const hz = m => 440 * 2 ** ((m - 69) / 12);
+  tone(hz(c[0]), .4, .05);
+  c.forEach(m => tone(hz(m + 12), .2, .015, .25));
+  tone(hz(c[[0,2,1,2,0,1,2,1][beatNo % 8]] + 24), .3, .025);
+  beatNo++;
+}
+function startMusic() {
+  ac ||= new AudioContext(); ac.resume();
+  beatTimer ||= setInterval(playBeat, 540);
+}
+$('music').insertAdjacentHTML('beforeend', '<label><input type="checkbox" id="officeMusic"> Office music</label>');
+$('officeMusic').checked = musicOn();
+$('officeMusic').onchange = () => localStorage.setItem('hqOfficeOff', $('officeMusic').checked ? '0' : '1');
+$('mPlay').addEventListener('click', () => { $('officeMusic').checked = false; $('officeMusic').onchange(); });
+
+// ===== Notification kapag tapos ang trabaho =====
+function notify(text) {
+  const box = Object.assign(document.createElement('div'), { textContent: text });
+  box.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:10000;background:#ffd23f;color:#111;font-weight:700;padding:12px 18px;border-radius:12px;max-width:90vw';
+  document.body.append(box); setTimeout(() => box.remove(), 8000);
+  if (ac && ac.state === 'running') [880, 1175, 1568].forEach((f, i) => tone(f, .5, .15, i * .15));
+  try { if (window.Notification?.permission === 'granted') new Notification('HOOPS HQ', { body: text }); } catch {}
+}
+// Kailangan ng isang click bago payagan ng browser ang tunog at notification
+document.addEventListener('click', () => {
+  startMusic();
+  if (window.Notification?.permission === 'default') Notification.requestPermission();
+}, { once: true });
+const saveQuiet = saveJob;
+saveJob = async function (id, data) {
+  if (data.video) notify('🎬 Tapos na ang video! Tingnan sa Approval tab.');
+  else if (data.status?.startsWith('Walang preview')) notify('⚠️ Walang lumabas na video. Tingnan ang GitHub Actions.');
+  return saveQuiet(id, data);
+};
+
+// ===== Announcer: nagsasalita kung anong trabaho ang tapos na =====
+const voiceOn = () => localStorage.getItem('hqVoiceOff') !== '1';
+function announce(text) {
+  if (!voiceOn() || !window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(text.replace(/[^\p{L}\p{N}\s.,!?\/:-]/gu, ''));
+  const v = speechSynthesis.getVoices().find(v => /^(fil|tl)\b/i.test(v.lang));
+  if (v) u.voice = v;
+  u.lang = v?.lang || 'fil-PH';
+  speechSynthesis.speak(u);
+}
+$('music').insertAdjacentHTML('beforeend', '<br><label><input type="checkbox" id="announcer"> Announcer (boses)</label>');
+$('announcer').checked = voiceOn();
+$('announcer').onchange = () => { localStorage.setItem('hqVoiceOff', $('announcer').checked ? '0' : '1'); window.speechSynthesis?.cancel(); announce('Naka-on na ang announcer.'); };
+const sayQuiet = say;
+say = function (who, text) {
+  sayQuiet(who, text);
+  if (who === 'Writer') announce('Tapos na ang research at kuwento. Director naman.');
+  if (who === 'Critic') announce('Tapos na ang Critic. ' + (text.match(/Rate: [\d.]+\/10/)?.[0] || ''));
+};
+const writeQuiet = researchAndWrite;
+researchAndWrite = async function (name, link, style) {
+  const result = await writeQuiet(name, link, style);
+  announce(store('kwentoDirector', {}).scenes?.length === 9 ? 'Tapos na ang script at mga eksena.' : 'Pumalya ang Gemini. Template lang ang nagawa, huwag munang i-render.');
+  return result;
+};
+const notifyQuiet = notify;
+notify = function (text) { notifyQuiet(text); announce(text); };
