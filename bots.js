@@ -799,10 +799,12 @@ var voiceOn = () => localStorage.getItem('hqVoiceOff') !== '1';
 function announce(text, pitch = 1) {
   if (!voiceOn() || !window.speechSynthesis) return;
   const u = new SpeechSynthesisUtterance(text.replace(/[^\p{L}\p{N}\s.,!?\/:-]/gu, ''));
-  const v = speechSynthesis.getVoices().find(v => /^(fil|tl)\b/i.test(v.lang));
+    const fil = speechSynthesis.getVoices().filter(v => /^(fil|tl)\b/i.test(v.lang));
+  const v = fil.find(v => (pitch < 1 ? /angelo/i : /blessica/i).test(v.name)) || fil[0];
   if (v) u.voice = v;
   u.lang = v?.lang || 'fil-PH';
-  u.pitch = pitch;
+  u.pitch = 1;
+  u.rate = 0.95;
   speechSynthesis.speak(u);
 }
 $('music').insertAdjacentHTML('beforeend', '<br><label><input type="checkbox" id="announcer"> Announcer (boses)</label>');
