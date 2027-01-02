@@ -795,7 +795,7 @@ saveJob = async function (id, data) {
 };
 
 // ===== Announcer: nagsasalita kung anong trabaho ang tapos na =====
-const voiceOn = () => localStorage.getItem('hqVoiceOff') !== '1';
+var voiceOn = () => localStorage.getItem('hqVoiceOff') !== '1';
 function announce(text, pitch = 1) {
   if (!voiceOn() || !window.speechSynthesis) return;
   const u = new SpeechSynthesisUtterance(text.replace(/[^\p{L}\p{N}\s.,!?\/:-]/gu, ''));
