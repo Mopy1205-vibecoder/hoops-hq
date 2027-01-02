@@ -1218,8 +1218,16 @@ researchAndWrite = async function (name, link, style) {
     log('🔍 Researcher: inaalam ang product...');
     const research = await gemini(`I-research ang product na "${name}" (affiliate link: ${link}) para sa Pilipinong mamimili. Itsura, gamit, paano gumagana, problema ng buyer, at 3 ideya ng hook. Hanapin din sa public web kung anong hook, anggulo at format ang ginagamit sa mga video ng kaparehong item; sabihin kung wala kang nahanap at huwag mag-imbento ng views o benta. Markahan ang hindi sigurado. Hanggang 200 salita.`, { tools: [{ google_search: {} }] }, await photoPart());
     localStorage.setItem('kwentoResearch', JSON.stringify(research));
+    log('✍️ Writer: gumagawa ng kuwento...');
+    let story = '';
+    squads([0], true);
+    try {
+      const past = seriesOn() ? store('hqSeries', []).filter(e => e.name !== name).slice(-5).map(e => e.recap).join(' / ') : '';
+      story = await gemini(`Ikaw ang Writer ng maikling cartoon na palabas, hindi patalastas. Sumulat sa Taglish ng buod (hanggang 120 salita) ng kuwento para sa item na \"${name}\": ano ang gusto ng bida, ano ang hadlang, nakakagulat na liko, ang \"wow\" na sandali ng item sa gitna, at bitin sa dulo. Walang benta, presyo o imbentong kakayahan. Mga nakaraang episode: ${past || 'wala'}.\nResearch: ${research}\nHiling ng user: ${talkLog.filter(m => m.who === 'Ikaw').map(m => m.text).join(' / ') || 'wala'}`);
+      say('Writer', story);
+    } finally { squads([0], false); }
     log('🎬 Director: script at animation...');
-    const out = json(await gemini(`${rules}\nProduct: ${name}\nMode: ${$('mode').value}\nStyle: ${style.tone}\nResearch: ${research}\nUsapan: ${talkLog.map(m => m.who + ': ' + m.text).join(' / ')}\nKung may kalakip na photo, suriin ang bawat pirasong nakikita (hugis, kulay, proporsyon, detalye) at idisenyo ulit sa cartoon 3D gamit ang mga hugis. Huwag isama ang mga salita o background ng photo. Laging punan ang model at problem; ang problem ay mga bagay mula mismo sa kuwento, hindi mga kahon.`, { generationConfig: { responseMimeType: 'application/json' } }, await photoPart()));
+    const out = json(await gemini(`${rules}\nProduct: ${name}\nMode: ${$('mode').value}\nStyle: ${style.tone}\nResearch: ${research}\nKuwento ng Writer (ito ang sundin): ${story}\nUsapan: ${talkLog.map(m => m.who + ': ' + m.text).join(' / ')}\nKung may kalakip na photo, suriin ang bawat pirasong nakikita (hugis, kulay, proporsyon, detalye) at idisenyo ulit sa cartoon 3D gamit ang mga hugis. Huwag isama ang mga salita o background ng photo. Laging punan ang model at problem; ang problem ay mga bagay mula mismo sa kuwento, hindi mga kahon.`, { generationConfig: { responseMimeType: 'application/json' } }, await photoPart()));
     if (String(out.script || '').split('\n').filter(l => l.trim()).length !== 9) throw new Error('hindi 9 na linya ang script');
     if (out.brain?.scenes?.length !== 9) throw new Error('kulang ang 9 na eksena');
     apply(out);
